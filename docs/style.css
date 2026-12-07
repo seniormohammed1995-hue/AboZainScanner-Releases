@@ -116,6 +116,17 @@ details p{margin:0 0 16px;color:var(--muted)}
 .cbtn.em{background:#3A4350}
 .share{margin-top:28px;color:var(--muted)}
 
+/* support */
+.pay{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;text-align:center}
+.pcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px;display:grid;justify-items:center;align-content:start;gap:10px}
+.pcard h3{margin:0;font-size:20px}
+.phint{margin:-6px 0 0;color:var(--muted);font-size:14px}
+.pval{max-width:100%;display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:6px 6px 6px 14px;direction:ltr}
+.pval b{font-size:18px;letter-spacing:.5px;white-space:nowrap}
+.copy{background:rgba(249,115,22,.15);color:var(--accent2);border:1px solid rgba(249,115,22,.4);border-radius:9px;padding:4px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+.copy:hover{background:rgba(249,115,22,.28)}
+.pbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+
 /* footer */
 .foot{border-top:1px solid var(--border);padding:34px 0;background:#0B0E11}
 .foot-in{text-align:center;display:grid;justify-items:center;gap:4px}
