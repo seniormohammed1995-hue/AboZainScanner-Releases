@@ -110,7 +110,7 @@
     var setup32 = (latest.assets || []).filter(function (a) { return isSetup(a) && is32(a); })[0];
     var ver = (latest.tag_name || "").replace(/^v/i, "");
 
-    document.querySelectorAll("a.dl-link#dl-main").forEach(function (a) {
+    document.querySelectorAll("a.dl-link").forEach(function (a) {
       if (setup64) a.href = setup64.browser_download_url;
     });
     $("dl-ver").textContent = ver ? "v" + ver : "";
@@ -126,12 +126,13 @@
     $("releases").innerHTML = list.slice(0, 8).map(function (r, i) {
       var dls = 0;
       (r.assets || []).forEach(function (a) { if (/\.exe$/i.test(a.name)) dls += a.download_count || 0; });
+      var file = (r.assets || []).filter(function (a) { return isSetup(a) && !is32(a); })[0];
       return '<article class="rel' + (i === 0 ? " latest" : "") + '">' +
         '<div class="rel-head"><h3>' + esc(r.name || r.tag_name) + "</h3>" +
         (i === 0 ? '<span class="tag">الأحدث</span>' : "") +
         '<span class="rel-date">' + esc(date(r.published_at)) + "</span></div>" +
         '<div class="rel-body">' + (md(r.body) || "<p>تحسينات وإصلاحات.</p>") + "</div>" +
-        '<div class="rel-dl">' + num(dls) + ' تحميل • <a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">صفحة الإصدار</a></div>' +
+        '<div class="rel-dl">' + num(dls) + ' تحميل' + (file ? ' • <a href="' + esc(file.browser_download_url) + '">تحميل هذا الإصدار</a>' : "") + '</div>' +
         "</article>";
     }).join("");
   }
