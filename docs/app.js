@@ -1,0 +1,149 @@
+(function () {
+  "use strict";
+  var C = window.SITE_CONFIG || {};
+  var REPO = C.repo || "seniormohammed1995-hue/AboZainScanner-Releases";
+  var API = "https://api.github.com/repos/" + REPO + "/releases?per_page=100";
+  var CACHE_KEY = "abozain_releases_v1";
+  var CACHE_MS = 10 * 60 * 1000;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function num(n) { return Number(n).toLocaleString("en-US"); }
+  function size(b) { return b ? (b / 1048576).toFixed(0) + " MB" : "—"; }
+  function date(iso) {
+    try {
+      return new Date(iso).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric", numberingSystem: "latn" });
+    } catch (e) { return iso.slice(0, 10); }
+  }
+  function isSetup(a) { return /^AboZainScanner-Setup-.*\.exe$/i.test(a.name); }
+  function is32(a) { return /-32bit\.exe$/i.test(a.name); }
+
+  // ---- minimal, safe markdown for release notes ----
+  function inline(s) {
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    return s;
+  }
+  function md(text) {
+    var out = [], inList = false;
+    (text || "").replace(/\r/g, "").split("\n").forEach(function (line) {
+      var t = line.trim(), m;
+      if (/^[-*]\s+/.test(t)) {
+        if (!inList) { out.push("<ul>"); inList = true; }
+        out.push("<li>" + inline(t.replace(/^[-*]\s+/, "")) + "</li>");
+        return;
+      }
+      if (inList) { out.push("</ul>"); inList = false; }
+      if (!t) return;
+      if ((m = t.match(/^#{1,6}\s+(.*)$/))) out.push("<h4>" + inline(m[1]) + "</h4>");
+      else if (/^>\s?/.test(t)) out.push("<blockquote>" + inline(t.replace(/^>\s?/, "")) + "</blockquote>");
+      else out.push("<p>" + inline(t) + "</p>");
+    });
+    if (inList) out.push("</ul>");
+    return out.join("");
+  }
+
+  // ---- contact + footer from config ----
+  function setupContact() {
+    if (C.whatsapp) {
+      var wa = $("c-wa");
+      wa.href = "https://wa.me/" + String(C.whatsapp).replace(/\D/g, "") +
+        (C.whatsappMessage ? "?text=" + encodeURIComponent(C.whatsappMessage) : "");
+      wa.hidden = false;
+    }
+    if (C.facebook) { $("c-fb").href = C.facebook; $("c-fb").hidden = false; }
+    if (C.email) { $("c-em").href = "mailto:" + C.email; $("c-em").hidden = false; }
+    if (C.ownerName) $("owner").textContent = C.ownerName;
+    $("year").textContent = new Date().getFullYear();
+
+    $("share-btn").addEventListener("click", function () {
+      var url = location.origin + location.pathname;
+      if (navigator.share) {
+        navigator.share({ title: "AboZain Scanner", text: "برنامج مجاني لمسح المستندات وأدوات PDF", url: url }).catch(function () {});
+        return;
+      }
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
+        .then(function () { toast("تم نسخ اللينك ✓"); })
+        .catch(function () { prompt("انسخ اللينك:", url); });
+    });
+    document.querySelectorAll("#menu a").forEach(function (a) {
+      a.addEventListener("click", function () { $("menu").classList.remove("open"); });
+    });
+  }
+  function toast(msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("show");
+    setTimeout(function () { t.classList.remove("show"); }, 2200);
+  }
+
+  // ---- releases ----
+  function load() {
+    try {
+      var c = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (c && Date.now() - c.t < CACHE_MS) return Promise.resolve(c.d);
+    } catch (e) {}
+    return fetch(API, { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) {
+        try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+        return d;
+      });
+  }
+
+  function render(list) {
+    list = list.filter(function (r) { return !r.draft && !r.prerelease; });
+    if (!list.length) throw new Error("no releases");
+    var latest = list[0];
+
+    // total downloads across every installer in every release
+    var total = 0;
+    list.forEach(function (r) {
+      (r.assets || []).forEach(function (a) { if (/\.exe$/i.test(a.name)) total += a.download_count || 0; });
+    });
+
+    var setup64 = (latest.assets || []).filter(function (a) { return isSetup(a) && !is32(a); })[0];
+    var setup32 = (latest.assets || []).filter(function (a) { return isSetup(a) && is32(a); })[0];
+    var ver = (latest.tag_name || "").replace(/^v/i, "");
+
+    document.querySelectorAll("a.dl-link#dl-main").forEach(function (a) {
+      if (setup64) a.href = setup64.browser_download_url;
+    });
+    $("dl-ver").textContent = ver ? "v" + ver : "";
+    if (setup32) { $("dl-32").href = setup32.browser_download_url; $("dl-32").hidden = false; }
+    $("dl-meta").textContent = "Windows 10 / 11 (64 بت)" + (setup64 ? " • " + size(setup64.size) : "") +
+      " • التحديثات بتوصلك لوحدها جوه البرنامج";
+
+    $("st-downloads").textContent = num(total);
+    $("st-version").textContent = ver || "—";
+    $("st-date").textContent = date(latest.published_at);
+    $("st-size").textContent = setup64 ? size(setup64.size) : "—";
+
+    $("releases").innerHTML = list.slice(0, 8).map(function (r, i) {
+      var dls = 0;
+      (r.assets || []).forEach(function (a) { if (/\.exe$/i.test(a.name)) dls += a.download_count || 0; });
+      return '<article class="rel' + (i === 0 ? " latest" : "") + '">' +
+        '<div class="rel-head"><h3>' + esc(r.name || r.tag_name) + "</h3>" +
+        (i === 0 ? '<span class="tag">الأحدث</span>' : "") +
+        '<span class="rel-date">' + esc(date(r.published_at)) + "</span></div>" +
+        '<div class="rel-body">' + (md(r.body) || "<p>تحسينات وإصلاحات.</p>") + "</div>" +
+        '<div class="rel-dl">' + num(dls) + ' تحميل • <a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">صفحة الإصدار</a></div>' +
+        "</article>";
+    }).join("");
+  }
+
+  function fail() {
+    $("releases").innerHTML = '<p class="loading">مش قادرين نعرض الإصدارات دلوقتي. تقدر تشوفها على ' +
+      '<a class="link" href="https://github.com/' + REPO + '/releases" target="_blank" rel="noopener">صفحة الإصدارات</a>.</p>';
+    ["st-downloads", "st-version", "st-date", "st-size"].forEach(function (id) {
+      $(id).parentNode.hidden = true;
+    });
+  }
+
+  setupContact();
+  load().then(render).catch(fail);
+})();
