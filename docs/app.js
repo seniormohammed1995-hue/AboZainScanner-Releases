@@ -205,6 +205,34 @@
     if (ON_MAC) document.querySelectorAll("a.dl-link").forEach(function (a) { a.href = mine.href; });
   })();
 
+  // tutorial video: thumbnail first, the YouTube player loads only when clicked
+  (function setupVideo() {
+    var box = $("yt");
+    if (!box) return;
+    var id = box.getAttribute("data-id");
+    function play(t) {
+      var f = box.querySelector("iframe");
+      var src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&modestbranding=1&hl=ar&cc_lang_pref=ar" + (t ? "&start=" + t : "");
+      if (!f) {
+        f = document.createElement("iframe");
+        f.title = box.getAttribute("data-title") || "YouTube";
+        f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        f.allowFullscreen = true;
+        f.referrerPolicy = "strict-origin-when-cross-origin";
+        box.innerHTML = "";
+        box.appendChild(f);
+      }
+      f.src = src;
+    }
+    box.querySelector(".yt-play").addEventListener("click", function () { play(0); });
+    document.querySelectorAll("#chapters button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        play(parseInt(b.getAttribute("data-t"), 10) || 0);
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+  })();
+
   setupContact();
   setupSupport();
   load().then(render).catch(fail);
