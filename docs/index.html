@@ -42,7 +42,7 @@
       <a href="#support" id="nav-support" hidden>ادعمنا</a>
       <a href="#contact">تواصل معنا</a>
     </nav>
-    <a class="btn btn-sm dl-link" href="https://github.com/seniormohammed1995-hue/AboZainScanner-Releases/releases/download/v1.9.0/AboZainScanner-Setup-1.9.0.exe">تحميل مجاني</a>
+    <a class="btn btn-sm" href="#versions">تحميل مجاني</a>
     <button class="menu-btn" aria-label="القائمة" onclick="document.getElementById('menu').classList.toggle('open')">☰</button>
   </div>
 </header>
@@ -57,18 +57,12 @@
         <h1>صوّر الورقة بالموبايل،<br><span class="grad">وخلّي الباقي على أبو زين</span></h1>
         <p class="lead">برنامج لمسح المستندات على الكمبيوتر: قص تلقائي للحواف وتعديل المنظور، تحسين للطباعة، البطاقة الشخصية على صفحة A4 بالمقاس الحقيقي، أدوات PDF كاملة، واستخراج النص العربي. كله في مكان واحد ومن غير إنترنت.</p>
         <div class="cta" id="download">
-          <a class="btn btn-lg dl-link" id="dl-main" href="https://github.com/seniormohammed1995-hue/AboZainScanner-Releases/releases/download/v1.9.0/AboZainScanner-Setup-1.9.0.exe">
+          <a class="btn btn-lg dl-link" id="dl-main" href="https://github.com/seniormohammed1995-hue/AboZainScanner-Releases/releases/download/v1.10.0/AboZainScanner-Setup-1.10.0.exe">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5z"/></svg>
             <span>تحميل البرنامج <small id="dl-ver"></small></span>
           </a>
-          <a class="btn btn-ghost dl-32" id="dl-32" href="#" hidden>نسخة 32 بت</a>
+          <a class="btn btn-ghost btn-lg" href="#versions">اختار نسخة جهازك ↓</a>
         </div>
-        <div class="platforms" id="platforms" hidden>
-          <span class="pl-label">نسخ تانية:</span>
-          <a class="pl" id="pl-win64" href="#" hidden>🪟 Windows 64 بت</a>
-          <a class="pl" id="pl-win32" href="#" hidden>🪟 Windows 32 بت</a>
-          <a class="pl" id="pl-mac-arm" href="#" hidden>🍎 Mac بمعالج Apple (M1 / M2 / M3 / M4)</a>
-          <a class="pl" id="pl-mac-intel" href="#" hidden>🍎 Mac بمعالج Intel</a>
         </div>
         <p class="meta" id="dl-meta">ملف تسطيب واحد • التحديثات بتوصلك لوحدها جوه البرنامج</p>
       </div>
@@ -83,6 +77,45 @@
       <div class="stat"><b id="st-version">—</b><span>آخر إصدار</span></div>
       <div class="stat"><b id="st-date">—</b><span>تاريخ الإصدار</span></div>
       <div class="stat"><b id="st-size">—</b><span>حجم الملف</span></div>
+    </div>
+  </section>
+
+  <!-- ===== DOWNLOAD: every version, always visible ===== -->
+  <section id="versions" class="sec versions">
+    <div class="wrap">
+      <h2>اختار نسخة جهازك</h2>
+      <p class="sub">كل النسخ مجانية ونفس المميزات. اضغط على النسخة اللي تناسب جهازك والتحميل هيبدأ على طول.</p>
+      <div class="vgrid">
+        <a class="vcard" id="v-win64" href="https://github.com/seniormohammed1995-hue/AboZainScanner-Releases/releases/download/v1.10.0/AboZainScanner-Setup-1.10.0.exe">
+          <span class="vic">🪟</span>
+          <b>Windows 64 بت</b>
+          <span class="vsub">لمعظم أجهزة الكمبيوتر واللابتوب (Windows 10 / 11)</span>
+          <span class="vbtn">تحميل <small class="vsize"></small></span>
+          <span class="vmine" hidden>مناسب لجهازك ✓</span>
+        </a>
+        <a class="vcard" id="v-win32" href="https://github.com/seniormohammed1995-hue/AboZainScanner-Releases/releases/download/v1.10.0/AboZainScanner-Setup-1.10.0-32bit.exe">
+          <span class="vic">🪟</span>
+          <b>Windows 32 بت</b>
+          <span class="vsub">للأجهزة القديمة اللي ويندوز فيها 32 بت</span>
+          <span class="vbtn">تحميل <small class="vsize"></small></span>
+          <span class="vmine" hidden>مناسب لجهازك ✓</span>
+        </a>
+        <a class="vcard" id="v-mac-arm" href="https://github.com/seniormohammed1995-hue/AboZainScanner-Releases/releases/download/v1.10.0/AboZainScanner-1.10.0-mac-arm64.dmg">
+          <span class="vic">🍎</span>
+          <b>Mac بمعالج Apple</b>
+          <span class="vsub">M1 / M2 / M3 / M4 • macOS 13 أو أحدث</span>
+          <span class="vbtn">تحميل <small class="vsize"></small></span>
+          <span class="vmine" hidden>مناسب لجهازك ✓</span>
+        </a>
+        <a class="vcard" id="v-mac-intel" href="https://github.com/seniormohammed1995-hue/AboZainScanner-Releases/releases/download/v1.10.0/AboZainScanner-1.10.0-mac-intel.dmg">
+          <span class="vic">🍎</span>
+          <b>Mac بمعالج Intel</b>
+          <span class="vsub">أجهزة الماك القديمة • macOS 13 أو أحدث</span>
+          <span class="vbtn">تحميل <small class="vsize"></small></span>
+          <span class="vmine" hidden>مناسب لجهازك ✓</span>
+        </a>
+      </div>
+      <p class="vhelp">مش عارف جهازك؟ <b>ويندوز:</b> الإعدادات ← النظام ← حول ← «نوع النظام» (64 أو 32 بت). <b>ماك:</b> قايمة التفاحة ← About This Mac: لو مكتوب Chip: Apple يبقى «معالج Apple»، ولو Processor: Intel يبقى «معالج Intel». على الماك اتبع <a class="link" href="#mac-install">خطوات الفتح لأول مرة</a>.</p>
     </div>
   </section>
 
@@ -206,7 +239,7 @@
       <p class="sub">لو سؤالك مش هنا، كلمنا من قسم التواصل.</p>
       <details><summary>البرنامج مجاني فعلاً؟</summary><p>أيوه، مجاني بالكامل للاستخدام الشخصي والتجاري، من غير إعلانات ومن غير اشتراك.</p></details>
       <details><summary>ليه Windows بيقول «Windows protected your PC»؟</summary><p>لأن البرنامج مش موقّع بشهادة رقمية مدفوعة. اضغط «More info» وبعدها «Run anyway». نزّل البرنامج من الموقع ده بس عشان تضمن إنها النسخة الأصلية.</p></details>
-      <details><summary>بيشتغل على أي ويندوز؟</summary><p>Windows 10 و11، 64 بت و32 بت. النسخة العادية 64 بت، ولو جهازك 32 بت نزّل «Windows 32 بت» من «نسخ تانية» تحت زرار التحميل. مش عارف جهازك كام بت؟ الإعدادات ← النظام ← حول (About) ← «نوع النظام». مش محتاج تسطّب Python أو أي برنامج تاني.</p></details>
+      <details><summary>بيشتغل على أي ويندوز؟</summary><p>Windows 10 و11، 64 بت و32 بت. النسخة العادية 64 بت، ولو جهازك 32 بت نزّل «Windows 32 بت» من قسم «اختار نسخة جهازك». مش عارف جهازك كام بت؟ الإعدادات ← النظام ← حول (About) ← «نوع النظام». مش محتاج تسطّب Python أو أي برنامج تاني.</p></details>
       <details><summary>فيه نسخة للماك؟</summary><p>أيوه، نسخة لأجهزة Mac بمعالج Apple (M1 وما بعده) ونسخة لأجهزة Mac بمعالج Intel، على macOS 13 (Ventura) أو أحدث. كل حاجة شغالة زي الويندوز ما عدا المسح المباشر من جهاز السكانر: على الماك امسح بتطبيق «التقاط الصور» (Image Capture) واسحب الصورة للبرنامج. أول مرة تفتحه اتبع <a class="link" href="#mac-install">خطوات التسطيب على الماك</a>. والتحديثات بتوصلك جوه البرنامج: بينزّل الملف الجديد ويفتحه، وانت تسحبه على Applications وتختار «استبدال».</p></details>
       <details><summary>إزاي أحدّث البرنامج؟</summary><p>البرنامج بيبلّغك لوحده أول ما ينزل إصدار جديد، وبضغطة على «تحديث الآن» بيتحدّث ويفتح تاني. وتقدر تدوّر بنفسك من «مساعدة» ← «البحث عن تحديثات». لو عندك إصدار 1.8 أو أقدم نزّل التسطيب الجديد مرة واحدة بس.</p></details>
       <details><summary>ملفاتي بتترفع على الإنترنت؟</summary><p>لأ. كل المعالجة بتحصل على جهازك، والبرنامج بيكلّم الإنترنت بس عشان يشوف لو فيه تحديث جديد.</p></details>

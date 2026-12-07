@@ -149,19 +149,17 @@
     });
     $("dl-ver").textContent = ver ? "v" + ver : "";
 
-    var others = [["pl-win64", setup64], ["pl-win32", setup32], ["pl-mac-arm", macArm], ["pl-mac-intel", macIntel]];
-    var anyOther = false;
-    others.forEach(function (o) {
-      if (o[1] && o[1] !== main) {
-        $(o[0]).href = o[1].browser_download_url;
-        $(o[0]).title = o[1].name + " • " + size(o[1].size);
-        $(o[0]).hidden = false;
-        anyOther = true;
+    var cards = [["v-win64", setup64], ["v-win32", setup32], ["v-mac-arm", macArm], ["v-mac-intel", macIntel]];
+    cards.forEach(function (o) {
+      var card = $(o[0]);
+      if (!o[1]) return;  // keep the built-in link
+      card.href = o[1].browser_download_url;
+      card.querySelector(".vsize").textContent = size(o[1].size);
+      if (o[1] === main) {
+        card.classList.add("mine");
+        card.querySelector(".vmine").hidden = false;
       }
     });
-    $("platforms").hidden = !anyOther;
-    // the old single 32-bit button is covered by the row above
-    $("dl-32").hidden = true;
 
     if (main && main === setup64) {
       $("dl-meta").textContent = "Windows 10 / 11 (64 بت) • " + size(setup64.size) +
@@ -197,6 +195,15 @@
       $(id).parentNode.hidden = true;
     });
   }
+
+  // works even if the GitHub API is unreachable: the cards carry real links in the HTML
+  (function markMine() {
+    var mine = $(ON_MAC ? "v-mac-arm" : "v-win64");
+    if (!mine) return;
+    mine.classList.add("mine");
+    mine.querySelector(".vmine").hidden = false;
+    if (ON_MAC) document.querySelectorAll("a.dl-link").forEach(function (a) { a.href = mine.href; });
+  })();
 
   setupContact();
   setupSupport();
