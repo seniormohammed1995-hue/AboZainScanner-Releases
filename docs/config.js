@@ -19,7 +19,7 @@ window.SITE_CONFIG = {
 
   // كود عدّاد الزيارات من goatcounter.com (الجزء اللي قبل .goatcounter.com)
   // فاضي = العداد مقفول
-  goatcounter: "",
+  goatcounter: "abozain",
 
   // إيميل للتواصل (اختياري)
   email: "",
