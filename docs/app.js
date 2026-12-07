@@ -76,6 +76,31 @@
       a.addEventListener("click", function () { $("menu").classList.remove("open"); });
     });
   }
+  // ---- support the developer (hidden unless config.support has something) ----
+  function setupSupport() {
+    var S = C.support || {}, any = false;
+    function show(id) { $(id).hidden = false; any = true; }
+    if (S.instapay || S.instapayLink) {
+      show("p-ip");
+      if (S.instapay) { $("p-ip-val").textContent = S.instapay; $("p-ip-row").hidden = false; }
+      if (S.instapayQr) { $("p-ip-qr").src = S.instapayQr; $("p-ip-qr").hidden = false; }
+      if (S.instapayLink) { $("p-ip-link").href = S.instapayLink; $("p-ip-link").hidden = false; }
+    }
+    if (S.vodafoneCash) { $("p-vc-val").textContent = S.vodafoneCash; show("p-vc"); }
+    if (S.paypal) { $("p-pp").href = S.paypal; $("p-pp").hidden = false; show("p-intl"); }
+    if (S.kofi) { $("p-kf").href = S.kofi; $("p-kf").hidden = false; show("p-intl"); }
+    if (!any) return;
+    $("support").hidden = false;
+    $("nav-support").hidden = false;
+    document.querySelectorAll("#support .copy").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var v = $(b.getAttribute("data-copy-from")).textContent;
+        (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject())
+          .then(function () { toast("تم النسخ ✓"); })
+          .catch(function () { prompt("انسخ:", v); });
+      });
+    });
+  }
   function toast(msg) {
     var t = $("toast"); t.textContent = msg; t.classList.add("show");
     setTimeout(function () { t.classList.remove("show"); }, 2200);
@@ -146,5 +171,6 @@
   }
 
   setupContact();
+  setupSupport();
   load().then(render).catch(fail);
 })();
