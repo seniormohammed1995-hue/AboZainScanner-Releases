@@ -9,7 +9,7 @@ window.SITE_CONFIG = {
   ownerNameEn: "Mohamed Ali",
 
   // لينك صفحة الفيسبوك، مثال: "https://www.facebook.com/AboZainScanner"
-  facebook: "",
+  facebook: "https://www.facebook.com/btaa.hakawy/",
 
   // رقم الواتساب بالصيغة الدولية بدون + أو مسافات، مثال: "201012345678"
   whatsapp: "",
