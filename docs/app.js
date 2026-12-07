@@ -83,6 +83,7 @@
     if (S.instapay || S.instapayLink) {
       show("p-ip");
       if (S.instapay) { $("p-ip-val").textContent = S.instapay; $("p-ip-row").hidden = false; }
+      if (S.instapayQr) { $("p-ip-qr").src = S.instapayQr; $("p-ip-qr").hidden = false; }
       if (S.instapayLink) { $("p-ip-link").href = S.instapayLink; $("p-ip-link").hidden = false; }
     }
     if (S.vodafoneCash) { $("p-vc-val").textContent = S.vodafoneCash; show("p-vc"); }

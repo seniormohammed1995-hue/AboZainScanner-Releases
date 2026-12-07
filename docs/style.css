@@ -125,6 +125,9 @@ details p{margin:0 0 16px;color:var(--muted)}
 .pval b{font-size:18px;letter-spacing:.5px;white-space:nowrap}
 .copy{background:rgba(249,115,22,.15);color:var(--accent2);border:1px solid rgba(249,115,22,.4);border-radius:9px;padding:4px 14px;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
 .copy:hover{background:rgba(249,115,22,.28)}
+.pcard{min-width:0}
+@media (max-width:480px){.pval b{font-size:14px;letter-spacing:0;white-space:normal;overflow-wrap:anywhere}}
+.qr{border-radius:12px;background:#fff;padding:6px}
 .pbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 
 /* footer */

@@ -24,11 +24,13 @@ window.SITE_CONFIG = {
   // لو كل الخانات دي فاضية، قسم «ادعم المطوّر» ولينكه في القايمة بيختفوا لوحدهم.
   support: {
     // عنوان إنستاباي زي ما بيتكتب في التطبيق، مثال: "mohamedali@instapay"
-    instapay: "",
+    instapay: "senior.mohammed1995@instapay",
     // لينك الدفع من تطبيق إنستاباي (مشاركة لينك الدفع)، مثال: "https://ipn.eg/S/..."
-    instapayLink: "",
+    instapayLink: "https://ipn.eg/S/senior.mohammed1995/instapay/3vYdhl",
+    // صورة QR إنستاباي (اختياري)
+    instapayQr: "assets/instapay-qr.png",
     // رقم محفظة فودافون كاش، مثال: "01012345678"
-    vodafoneCash: "",
+    vodafoneCash: "01093633697",
     // اختياري للدفع من بره مصر
     paypal: "",
     kofi: ""
