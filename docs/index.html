@@ -25,10 +25,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="config.js?v=4"></script>
-  <script src="track.js?v=4" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="track.js?v=5" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
 
@@ -36,6 +36,7 @@
   <div class="wrap nav-in">
     <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="36" height="36"><span>AboZain <b>Scanner</b></span></a>
     <nav class="links" id="menu">
+      <a href="#video">فيديو الشرح</a>
       <a href="#features">المميزات</a>
       <a href="#guide">طريقة الاستخدام</a>
       <a href="#whatsnew">ما الجديد</a>
@@ -63,7 +64,6 @@
             <span>تحميل البرنامج <small id="dl-ver"></small></span>
           </a>
           <a class="btn btn-ghost btn-lg" href="#versions">اختار نسخة جهازك ↓</a>
-        </div>
         </div>
         <p class="meta" id="dl-meta">ملف تسطيب واحد • التحديثات بتوصلك لوحدها جوه البرنامج</p>
       </div>
@@ -125,6 +125,36 @@
         </a>
       </div>
       <p class="vhelp">مش عارف جهازك؟ <b>ويندوز:</b> الإعدادات ← النظام ← حول ← «نوع النظام» (64 أو 32 بت). <b>ماك:</b> قايمة التفاحة ← About This Mac: لو مكتوب Chip: Apple يبقى «معالج Apple»، ولو Processor: Intel يبقى «معالج Intel». على الماك اتبع <a class="link" href="#mac-install">خطوات الفتح لأول مرة</a>.</p>
+    </div>
+  </section>
+
+  <!-- ===== VIDEO ===== -->
+  <section id="video" class="sec alt">
+    <div class="wrap narrow">
+      <h2>شوف البرنامج شغال</h2>
+      <p class="sub">شرح صفحة «مسح المستندات» زرار زرار: من صورة واتساب لورقة نضيفة جاهزة للطباعة أو PDF.</p>
+      <div class="yt" id="yt" data-id="09uZ0nrDl2s" data-title="شرح صفحة مسح المستندات">
+        <button class="yt-play" type="button" aria-label="شغّل فيديو الشرح">
+          <picture>
+            <source type="image/webp" srcset="assets/tutorial-scan-640.webp 640w, assets/tutorial-scan.webp 1280w" sizes="(max-width:860px) 100vw, 780px">
+            <img src="assets/tutorial-scan.webp" alt="شرح صفحة مسح المستندات في البرنامج" width="1280" height="720" loading="lazy" decoding="async">
+          </picture>
+          <span class="yt-btn" aria-hidden="true"><svg viewBox="0 0 68 48" width="68" height="48"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.2.3 34 .3 34 .3s-21.2 0-26.5 1.4a8.5 8.5 0 0 0-6 6C.1 13 .1 24 .1 24s0 11 1.4 16.3a8.5 8.5 0 0 0 6 6C12.8 47.7 34 47.7 34 47.7s21.2 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 35 67.9 24 67.9 24s0-11-1.4-16.3z" fill="#F97316"/><path d="M45 24 27 14v20z" fill="#fff"/></svg></span>
+          <span class="yt-dur">4:50</span>
+        </button>
+      </div>
+      <p class="yt-note"><span class="pill">قريبًا باسم «زين سكانر»</span> هو نفس البرنامج، والفيديو معمول بالاسم الجديد اللي هيوصلك في تحديث قريب.</p>
+      <div class="chapters" id="chapters" aria-label="فصول الفيديو">
+        <button type="button" data-t="0"><b>0:00</b> المقدمة</button>
+        <button type="button" data-t="16"><b>0:16</b> شكل الصفحة</button>
+        <button type="button" data-t="39"><b>0:39</b> إدخال الصورة</button>
+        <button type="button" data-t="82"><b>1:22</b> القص التلقائي</button>
+        <button type="button" data-t="121"><b>2:01</b> الفحص الذكي</button>
+        <button type="button" data-t="133"><b>2:13</b> التحسين والفلاتر</button>
+        <button type="button" data-t="207"><b>3:27</b> النسخ والحفظ والطباعة</button>
+        <button type="button" data-t="262"><b>4:22</b> بالساعة</button>
+      </div>
+      <p class="center small-muted"><a class="link" href="https://youtu.be/09uZ0nrDl2s" target="_blank" rel="noopener">افتح الفيديو على يوتيوب ←</a></p>
     </div>
   </section>
 

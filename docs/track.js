@@ -51,6 +51,10 @@
 
   // كل ضغطة على لينك تحميل (حتى اللي بيتغير لآخر إصدار تلقائي)
   document.addEventListener("click", function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest(".yt-play, #chapters button")) {
+      send("video/tutorial-scan/" + src, "تشغيل فيديو الشرح من " + src);
+      return;
+    }
     var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
     if (!a) return;
     var href = a.getAttribute("href") || "";
