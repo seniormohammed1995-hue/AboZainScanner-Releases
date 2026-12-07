@@ -12,7 +12,7 @@ window.SITE_CONFIG = {
   facebook: "https://www.facebook.com/btaa.hakawy/",
 
   // رقم الواتساب بالصيغة الدولية بدون + أو مسافات، مثال: "201012345678"
-  whatsapp: "",
+  whatsapp: "201093633697",
 
   // الرسالة اللي بتتكتب تلقائياً لما حد يفتح الواتساب من الموقع
   whatsappMessage: "السلام عليكم، عندي استفسار بخصوص برنامج AboZain Scanner",
