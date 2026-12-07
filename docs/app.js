@@ -21,6 +21,10 @@
   }
   function isSetup(a) { return /^AboZainScanner-Setup-.*\.exe$/i.test(a.name); }
   function is32(a) { return /-32bit\.exe$/i.test(a.name); }
+  function isMac(a, arch) { return new RegExp("-mac-" + arch + "\\.dmg$", "i").test(a.name); }
+  function isInstaller(a) { return /\.(exe|dmg)$/i.test(a.name); }
+  var ON_MAC = /Mac/i.test(navigator.platform || "") || /Macintosh|Mac OS X/i.test(navigator.userAgent || "");
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent || "")) ON_MAC = false;
 
   // ---- minimal, safe markdown for release notes ----
   function inline(s) {
@@ -128,20 +132,44 @@
     // total downloads across every installer in every release
     var total = 0;
     list.forEach(function (r) {
-      (r.assets || []).forEach(function (a) { if (/\.exe$/i.test(a.name)) total += a.download_count || 0; });
+      (r.assets || []).forEach(function (a) { if (isInstaller(a)) total += a.download_count || 0; });
     });
 
     var setup64 = (latest.assets || []).filter(function (a) { return isSetup(a) && !is32(a); })[0];
     var setup32 = (latest.assets || []).filter(function (a) { return isSetup(a) && is32(a); })[0];
+    var macArm = (latest.assets || []).filter(function (a) { return isMac(a, "arm64"); })[0];
+    var macIntel = (latest.assets || []).filter(function (a) { return isMac(a, "intel"); })[0];
     var ver = (latest.tag_name || "").replace(/^v/i, "");
+    // Mac visitors get the Mac file on the big button (Apple chip is the common case;
+    // Intel is one click away under it). Everyone else gets Windows 64-bit.
+    var main = ON_MAC && (macArm || macIntel) ? (macArm || macIntel) : setup64;
 
     document.querySelectorAll("a.dl-link").forEach(function (a) {
-      if (setup64) a.href = setup64.browser_download_url;
+      if (main) a.href = main.browser_download_url;
     });
     $("dl-ver").textContent = ver ? "v" + ver : "";
-    if (setup32) { $("dl-32").href = setup32.browser_download_url; $("dl-32").hidden = false; }
-    $("dl-meta").textContent = "Windows 10 / 11 (64 بت)" + (setup64 ? " • " + size(setup64.size) : "") +
-      " • التحديثات بتوصلك لوحدها جوه البرنامج";
+
+    var others = [["pl-win64", setup64], ["pl-win32", setup32], ["pl-mac-arm", macArm], ["pl-mac-intel", macIntel]];
+    var anyOther = false;
+    others.forEach(function (o) {
+      if (o[1] && o[1] !== main) {
+        $(o[0]).href = o[1].browser_download_url;
+        $(o[0]).title = o[1].name + " • " + size(o[1].size);
+        $(o[0]).hidden = false;
+        anyOther = true;
+      }
+    });
+    $("platforms").hidden = !anyOther;
+    // the old single 32-bit button is covered by the row above
+    $("dl-32").hidden = true;
+
+    if (main && main === setup64) {
+      $("dl-meta").textContent = "Windows 10 / 11 (64 بت) • " + size(setup64.size) +
+        " • التحديثات بتوصلك لوحدها جوه البرنامج";
+    } else if (main) {
+      $("dl-meta").innerHTML = esc("Mac " + (main === macArm ? "بمعالج Apple (M1 وما بعده)" : "بمعالج Intel") +
+        " • macOS 13 أو أحدث • " + size(main.size)) + ' • <a class="link" href="#mac-install">خطوات الفتح لأول مرة</a>';
+    }
 
     $("st-downloads").textContent = num(total);
     $("st-version").textContent = ver || "—";
@@ -150,7 +178,7 @@
 
     $("releases").innerHTML = list.slice(0, 8).map(function (r, i) {
       var dls = 0;
-      (r.assets || []).forEach(function (a) { if (/\.exe$/i.test(a.name)) dls += a.download_count || 0; });
+      (r.assets || []).forEach(function (a) { if (isInstaller(a)) dls += a.download_count || 0; });
       var file = (r.assets || []).filter(function (a) { return isSetup(a) && !is32(a); })[0];
       return '<article class="rel' + (i === 0 ? " latest" : "") + '">' +
         '<div class="rel-head"><h3>' + esc(r.name || r.tag_name) + "</h3>" +

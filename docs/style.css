@@ -39,6 +39,10 @@ h1{font-size:clamp(34px,5vw,56px);line-height:1.35;margin:18px 0 14px;font-weigh
 .grad{background:linear-gradient(90deg,var(--accent2),var(--accent));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{color:var(--muted);font-size:19px;max-width:620px}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px;align-items:center}
+.platforms{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:14px;align-items:center;font-size:14px}
+.pl-label{color:var(--muted)}
+.pl{color:var(--text);text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:5px 12px;background:var(--surface)}
+.pl:hover{border-color:var(--accent);color:var(--accent)}
 .meta{color:var(--muted);font-size:14px;margin-top:12px}
 .hero-art{position:relative;display:grid;place-items:center}
 .hero-art img{position:relative;width:min(280px,70%);height:auto;filter:drop-shadow(0 30px 50px rgba(0,0,0,.5));animation:float 6s ease-in-out infinite}
