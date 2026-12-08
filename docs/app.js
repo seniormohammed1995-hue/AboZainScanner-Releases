@@ -59,6 +59,11 @@
 
   // ---- contact + footer from config ----
   function setupContact() {
+    if (C.msStore) {  // "Get it from Microsoft" badge, only once the Store listing is live
+      $("ms-store-link").href = "https://apps.microsoft.com/detail/" + encodeURIComponent(C.msStore) +
+        "?mode=direct&cid=site";
+      $("ms-store").hidden = false;
+    }
     if (C.whatsapp) {
       var wa = $("c-wa");
       wa.href = "https://wa.me/" + String(C.whatsapp).replace(/\D/g, "") +

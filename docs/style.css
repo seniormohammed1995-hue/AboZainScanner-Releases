@@ -213,3 +213,9 @@ details p{margin:0 0 16px;color:var(--muted)}
 .links a{white-space:nowrap}
 @media (min-width:861px) and (max-width:1240px){.links{gap:12px;font-size:15px}}
 @media (min-width:861px) and (max-width:1120px){.links{gap:10px;font-size:14.5px}.nav-and i{display:none}.nav-in{gap:16px}}
+
+/* Microsoft Store badge under the download cards */
+.msstore{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:22px auto 4px;text-align:center}
+.msstore[hidden]{display:none}
+.msstore img{display:block;height:56px;width:auto}
+.msstore p{margin:0;color:var(--muted,#9ca3af);font-size:15px}
