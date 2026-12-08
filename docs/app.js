@@ -3,7 +3,7 @@
   var C = window.SITE_CONFIG || {};
   var REPO = C.repo || "seniormohammed1995-hue/AboZainScanner-Releases";
   var API = "https://api.github.com/repos/" + REPO + "/releases?per_page=100";
-  var CACHE_KEY = "abozain_releases_v1";
+  var CACHE_KEY = "abozain_releases_v2";
   var CACHE_MS = 10 * 60 * 1000;
 
   function $(id) { return document.getElementById(id); }
@@ -19,7 +19,11 @@
       return new Date(iso).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric", numberingSystem: "latn" });
     } catch (e) { return iso.slice(0, 10); }
   }
-  function isSetup(a) { return /^AboZainScanner-Setup-.*\.exe$/i.test(a.name); }
+  // files are "ZainScanner-..." since the rename; releases also carry "AboZainScanner-..." copies
+  // (for the updater of v1.10.0 and older) -> accept both, always prefer the new name
+  function isSetup(a) { return /^(Abo)?ZainScanner-Setup-.*\.exe$/i.test(a.name); }
+  function isLegacy(a) { return /^AboZainScanner-/i.test(a.name); }
+  function newFirst(list) { return (list || []).slice().sort(function (a, b) { return isLegacy(a) - isLegacy(b); }); }
   function is32(a) { return /-32bit\.exe$/i.test(a.name); }
   function isMac(a, arch) { return new RegExp("-mac-" + arch + "\\.dmg$", "i").test(a.name); }
   function isInstaller(a) { return /\.(exe|dmg)$/i.test(a.name); }
@@ -69,7 +73,7 @@
     $("share-btn").addEventListener("click", function () {
       var url = location.origin + location.pathname;
       if (navigator.share) {
-        navigator.share({ title: "AboZain Scanner", text: "برنامج مجاني لمسح المستندات وأدوات PDF", url: url }).catch(function () {});
+        navigator.share({ title: "ZainScanner", text: "برنامج مجاني لمسح المستندات وأدوات PDF", url: url }).catch(function () {});
         return;
       }
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
@@ -135,10 +139,10 @@
       (r.assets || []).forEach(function (a) { if (isInstaller(a)) total += a.download_count || 0; });
     });
 
-    var setup64 = (latest.assets || []).filter(function (a) { return isSetup(a) && !is32(a); })[0];
-    var setup32 = (latest.assets || []).filter(function (a) { return isSetup(a) && is32(a); })[0];
-    var macArm = (latest.assets || []).filter(function (a) { return isMac(a, "arm64"); })[0];
-    var macIntel = (latest.assets || []).filter(function (a) { return isMac(a, "intel"); })[0];
+    var setup64 = newFirst(latest.assets).filter(function (a) { return isSetup(a) && !is32(a); })[0];
+    var setup32 = newFirst(latest.assets).filter(function (a) { return isSetup(a) && is32(a); })[0];
+    var macArm = newFirst(latest.assets).filter(function (a) { return isMac(a, "arm64"); })[0];
+    var macIntel = newFirst(latest.assets).filter(function (a) { return isMac(a, "intel"); })[0];
     var ver = (latest.tag_name || "").replace(/^v/i, "");
     // Mac visitors get the Mac file on the big button (Apple chip is the common case;
     // Intel is one click away under it). Everyone else gets Windows 64-bit.
@@ -177,7 +181,7 @@
     $("releases").innerHTML = list.slice(0, 8).map(function (r, i) {
       var dls = 0;
       (r.assets || []).forEach(function (a) { if (isInstaller(a)) dls += a.download_count || 0; });
-      var file = (r.assets || []).filter(function (a) { return isSetup(a) && !is32(a); })[0];
+      var file = newFirst(r.assets).filter(function (a) { return isSetup(a) && !is32(a); })[0];
       return '<article class="rel' + (i === 0 ? " latest" : "") + '">' +
         '<div class="rel-head"><h3>' + esc(r.name || r.tag_name) + "</h3>" +
         (i === 0 ? '<span class="tag">الأحدث</span>' : "") +
