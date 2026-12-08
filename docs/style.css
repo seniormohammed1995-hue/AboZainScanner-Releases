@@ -220,3 +220,22 @@ details p{margin:0 0 16px;color:var(--muted)}
 .msstore[hidden]{display:none}
 .msstore img{display:block;height:56px;width:auto}
 .msstore p{margin:0;color:var(--muted,#9ca3af);font-size:15px}
+
+/* mobile visitors: "this app is for the computer" sheet (mobile.js) */
+.m-hint{color:var(--accent2)!important;font-weight:600}
+html.msheet-open{overflow:hidden}
+.msheet{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.msheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
+.msheet-card{position:relative;width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-radius:22px 22px 0 0;padding:26px 20px calc(20px + env(safe-area-inset-bottom));text-align:center;display:flex;flex-direction:column;gap:10px;animation:msUp .22s ease-out;max-height:92vh;overflow:auto}
+@keyframes msUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.msheet-x{position:absolute;top:10px;inset-inline-end:12px;background:none;border:0;color:var(--muted);font-size:20px;cursor:pointer;padding:6px}
+.msheet-ic{font-size:40px;line-height:1}
+.msheet-card h3{margin:0;font-size:22px}
+.msheet-card p{margin:0 0 6px;color:var(--muted);font-size:15.5px;line-height:1.8}
+.mbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:14px;padding:14px 16px;font:inherit;font-weight:800;font-size:17px;cursor:pointer;border:0;color:#fff}
+.mbtn-wa{background:var(--wa);color:#fff}
+.mbtn-ghost{background:transparent;border:1px solid var(--border);color:var(--text);font-weight:700}
+.mbtn-and{background:linear-gradient(135deg,var(--accent2),var(--accent) 55%,var(--accent-h));margin-top:4px}
+.msheet-tip{color:var(--muted);font-size:13px;margin-top:-4px}
+.msheet-anyway{color:var(--muted);font-size:13.5px;text-decoration:underline;margin-top:6px}
+@media (min-width:600px){.msheet{align-items:center}.msheet-card{border-radius:22px}}
