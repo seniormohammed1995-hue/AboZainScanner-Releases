@@ -49,6 +49,10 @@
     })();
   }
 
+  // متاح لـ mobile.js (شاشة «إنت على موبايل»)
+  window.zsTrack = send;
+  window.zsSrc = src;
+
   // كل ضغطة على لينك تحميل (حتى اللي بيتغير لآخر إصدار تلقائي)
   document.addEventListener("click", function (ev) {
     if (ev.target && ev.target.closest && ev.target.closest(".yt-play, #chapters button")) {
