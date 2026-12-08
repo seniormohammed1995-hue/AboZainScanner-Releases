@@ -21,6 +21,15 @@ window.SITE_CONFIG = {
   // فاضي = العداد مقفول
   goatcounter: "abozain",
 
+  // ===== التسجيل لنسخة الأندرويد (android.html) =====
+  // التسجيلات بتتجمع في Google Form. لو formAction فاضي، زرار التسجيل بيفتح واتساب برسالة جاهزة بدل كده.
+  // formAction شكله: "https://docs.google.com/forms/d/e/<كود الفورم>/formResponse"
+  // وكل خانة تحتها بتاخد رقم السؤال في الفورم، شكله: "entry.123456789"
+  android: {
+    formAction: "",
+    form: { name: "", email: "", gov: "", use: "", tester: "", source: "" }
+  },
+
   // إيميل للتواصل (اختياري)
   email: "",
 

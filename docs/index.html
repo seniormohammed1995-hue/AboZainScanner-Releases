@@ -25,8 +25,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
-  <script src="config.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=5">
+  <script src="config.js?v=5"></script>
   <script src="track.js?v=5" defer></script>
   <script src="app.js?v=4" defer></script>
 </head>
@@ -36,6 +36,7 @@
   <div class="wrap nav-in">
     <a class="brand" href="#top"><img src="assets/icon.png" alt="" width="36" height="36"><span>AboZain <b>Scanner</b></span></a>
     <nav class="links" id="menu">
+      <a href="android.html" class="nav-and">أندرويد <i>جديد</i></a>
       <a href="#video">فيديو الشرح</a>
       <a href="#features">المميزات</a>
       <a href="#guide">طريقة الاستخدام</a>
@@ -80,6 +81,16 @@
       <div class="stat"><b id="st-size">—</b><span>حجم الملف</span></div>
     </div>
   </section>
+
+  <!-- ===== ANDROID SIGNUP TEASER ===== -->
+  <div class="wrap">
+    <a class="and-strip" href="android.html?utm_source=site&amp;utm_campaign=strip" id="and-strip">
+      <span class="and-ic">📱</span>
+      <span class="and-tx"><b id="and-strip-t">زين سكانر جاي على الأندرويد</b><small>سجّل دلوقتي وكن من أول 100 مجرّب للنسخة التجريبية</small></span>
+      <span class="btn btn-sm">سجّلني ←</span>
+    </a>
+    <script>if(/Android/i.test(navigator.userAgent)){document.getElementById("and-strip-t").textContent="إنت على أندرويد؟ زين سكانر جاي على موبايلك";document.getElementById("and-strip").href="android.html?utm_source=site&utm_campaign=strip-android";}</script>
+  </div>
 
   <!-- ===== DOWNLOAD: every version, always visible ===== -->
   <section id="versions" class="sec versions">
@@ -280,6 +291,7 @@
       <details><summary>ليه Windows بيقول «Windows protected your PC»؟</summary><p>لأن البرنامج مش موقّع بشهادة رقمية مدفوعة. اضغط «More info» وبعدها «Run anyway». نزّل البرنامج من الموقع ده بس عشان تضمن إنها النسخة الأصلية.</p></details>
       <details><summary>بيشتغل على أي ويندوز؟</summary><p>Windows 10 و11، 64 بت و32 بت. النسخة العادية 64 بت، ولو جهازك 32 بت نزّل «Windows 32 بت» من قسم «اختار نسخة جهازك». مش عارف جهازك كام بت؟ الإعدادات ← النظام ← حول (About) ← «نوع النظام». مش محتاج تسطّب Python أو أي برنامج تاني.</p></details>
       <details><summary>فيه نسخة للماك؟</summary><p>أيوه، نسخة لأجهزة Mac بمعالج Apple (M1 وما بعده) ونسخة لأجهزة Mac بمعالج Intel، على macOS 13 (Ventura) أو أحدث. كل حاجة شغالة زي الويندوز ما عدا المسح المباشر من جهاز السكانر: على الماك امسح بتطبيق «التقاط الصور» (Image Capture) واسحب الصورة للبرنامج. أول مرة تفتحه اتبع <a class="link" href="#mac-install">خطوات التسطيب على الماك</a>. والتحديثات بتوصلك جوه البرنامج: بينزّل الملف الجديد ويفتحه، وانت تسحبه على Applications وتختار «استبدال».</p></details>
+      <details><summary>فيه نسخة للموبايل (أندرويد)؟</summary><p>جاية قريب باسم «زين سكانر». <a class="link" href="android.html?utm_source=site&amp;utm_campaign=faq">سجّل هنا</a> وهتوصلك دعوة النسخة التجريبية أول ما تجهز. النسخة الرسمية هتنزل من جوجل بلاي ومن الموقع ده بس، فمتسطّبش أي ملف APK من مكان تاني.</p></details>
       <details><summary>إزاي أحدّث البرنامج؟</summary><p>البرنامج بيبلّغك لوحده أول ما ينزل إصدار جديد، وبضغطة على «تحديث الآن» بيتحدّث ويفتح تاني. وتقدر تدوّر بنفسك من «مساعدة» ← «البحث عن تحديثات». لو عندك إصدار 1.8 أو أقدم نزّل التسطيب الجديد مرة واحدة بس.</p></details>
       <details><summary>ملفاتي بتترفع على الإنترنت؟</summary><p>لأ. كل المعالجة بتحصل على جهازك، والبرنامج بيكلّم الإنترنت بس عشان يشوف لو فيه تحديث جديد.</p></details>
       <details><summary>استخراج النص العربي مش شغال؟</summary><p>على Windows البرنامج بيستخدم محرك OCR المدمج في الويندوز، فلازم تضيف اللغة العربية من: الإعدادات ← الوقت واللغة ← اللغة ← إضافة لغة. على الماك بيستخدم محرك Apple المدمج، ولو العربي مش ظاهر في قايمة اللغات حدّث macOS لآخر إصدار.</p></details>
