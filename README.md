@@ -1,4 +1,4 @@
-# AboZain Scanner — تحميل البرنامج
+# ZainScanner (زين سكانر) — تحميل البرنامج
 
 برنامج لمسح المستندات على Windows: قص تلقائي، تحسين للطباعة، البطاقة الشخصية، أدوات PDF، واستخراج النص العربي.
 
@@ -10,7 +10,7 @@
 
 **[⬇️ تحميل آخر إصدار](https://github.com/seniormohammed1995-hue/AboZainScanner-Releases/releases/latest)**
 
-من الصفحة دي نزّل ملف `AboZainScanner-Setup-<الإصدار>.exe` وشغّله.
+من الصفحة دي نزّل ملف `ZainScanner-Setup-<الإصدار>.exe` وشغّله.
 لو جهازك Windows 32 بت، نزّل الملف اللي في آخره `-32bit`.
 
 ## التحديثات

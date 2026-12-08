@@ -3,7 +3,7 @@
   var C = window.SITE_CONFIG || {};
   var REPO = C.repo || "seniormohammed1995-hue/AboZainScanner-Releases";
   var API = "https://api.github.com/repos/" + REPO + "/releases?per_page=100";
-  var CACHE_KEY = "abozain_releases_v1";
+  var CACHE_KEY = "abozain_releases_v2";
   var CACHE_MS = 10 * 60 * 1000;
 
   function $(id) { return document.getElementById(id); }
@@ -19,9 +19,16 @@
       return new Date(iso).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric", numberingSystem: "latn" });
     } catch (e) { return iso.slice(0, 10); }
   }
-  function isSetup(a) { return /^AboZainScanner-Setup-.*\.exe$/i.test(a.name); }
+  // files are "ZainScanner-..." since the rename; releases also carry "AboZainScanner-..." copies
+  // (for the updater of v1.10.0 and older) -> accept both, always prefer the new name
+  function isSetup(a) { return /^(Abo)?ZainScanner-Setup-.*\.exe$/i.test(a.name); }
+  function isLegacy(a) { return /^AboZainScanner-/i.test(a.name); }
+  function newFirst(list) { return (list || []).slice().sort(function (a, b) { return isLegacy(a) - isLegacy(b); }); }
   function is32(a) { return /-32bit\.exe$/i.test(a.name); }
   function isMac(a, arch) { return new RegExp("-mac-" + arch + "\\.dmg$", "i").test(a.name); }
+  function isWin7(a) { return /^ZainScanner-Win7-Setup-.*\.exe$/i.test(a.name); }
+  // Windows 7 = NT 6.1, 8 = 6.2, 8.1 = 6.3 (Windows 10/11 say NT 10.0)
+  var ON_OLD_WIN = /Windows NT 6\.[123]/.test(navigator.userAgent || "");
   function isInstaller(a) { return /\.(exe|dmg)$/i.test(a.name); }
   var ON_MAC = /Mac/i.test(navigator.platform || "") || /Macintosh|Mac OS X/i.test(navigator.userAgent || "");
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent || "")) ON_MAC = false;
@@ -55,6 +62,11 @@
 
   // ---- contact + footer from config ----
   function setupContact() {
+    if (C.msStore) {  // "Get it from Microsoft" badge, only once the Store listing is live
+      $("ms-store-link").href = "https://apps.microsoft.com/detail/" + encodeURIComponent(C.msStore) +
+        "?mode=direct&cid=site";
+      $("ms-store").hidden = false;
+    }
     if (C.whatsapp) {
       var wa = $("c-wa");
       wa.href = "https://wa.me/" + String(C.whatsapp).replace(/\D/g, "") +
@@ -69,7 +81,7 @@
     $("share-btn").addEventListener("click", function () {
       var url = location.origin + location.pathname;
       if (navigator.share) {
-        navigator.share({ title: "AboZain Scanner", text: "برنامج مجاني لمسح المستندات وأدوات PDF", url: url }).catch(function () {});
+        navigator.share({ title: "ZainScanner", text: "برنامج مجاني لمسح المستندات وأدوات PDF", url: url }).catch(function () {});
         return;
       }
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
@@ -135,21 +147,31 @@
       (r.assets || []).forEach(function (a) { if (isInstaller(a)) total += a.download_count || 0; });
     });
 
-    var setup64 = (latest.assets || []).filter(function (a) { return isSetup(a) && !is32(a); })[0];
-    var setup32 = (latest.assets || []).filter(function (a) { return isSetup(a) && is32(a); })[0];
-    var macArm = (latest.assets || []).filter(function (a) { return isMac(a, "arm64"); })[0];
-    var macIntel = (latest.assets || []).filter(function (a) { return isMac(a, "intel"); })[0];
+    var setup64 = newFirst(latest.assets).filter(function (a) { return isSetup(a) && !is32(a); })[0];
+    // a release can ship without some files (e.g. 64-bit only) -> take each file from the
+    // newest release that has it
+    function newest(test) {
+      for (var i = 0; i < list.length; i++) {
+        var f = newFirst(list[i].assets).filter(test)[0];
+        if (f) return f;
+      }
+    }
+    var setup32 = newest(function (a) { return isSetup(a) && is32(a); });
+    var macArm = newest(function (a) { return isMac(a, "arm64"); });
+    var macIntel = newest(function (a) { return isMac(a, "intel"); });
+    var win7 = newest(isWin7);
+    if (win7) $("v-win7").hidden = false;
     var ver = (latest.tag_name || "").replace(/^v/i, "");
     // Mac visitors get the Mac file on the big button (Apple chip is the common case;
     // Intel is one click away under it). Everyone else gets Windows 64-bit.
-    var main = ON_MAC && (macArm || macIntel) ? (macArm || macIntel) : setup64;
+    var main = ON_MAC && (macArm || macIntel) ? (macArm || macIntel) : (ON_OLD_WIN && win7) ? win7 : setup64;
 
     document.querySelectorAll("a.dl-link").forEach(function (a) {
       if (main) a.href = main.browser_download_url;
     });
     $("dl-ver").textContent = ver ? "v" + ver : "";
 
-    var cards = [["v-win64", setup64], ["v-win32", setup32], ["v-mac-arm", macArm], ["v-mac-intel", macIntel]];
+    var cards = [["v-win64", setup64], ["v-win32", setup32], ["v-mac-arm", macArm], ["v-mac-intel", macIntel], ["v-win7", win7]];
     cards.forEach(function (o) {
       var card = $(o[0]);
       if (!o[1]) return;  // keep the built-in link
@@ -164,6 +186,8 @@
     if (main && main === setup64) {
       $("dl-meta").textContent = "Windows 10 / 11 (64 بت) • " + size(setup64.size) +
         " • التحديثات بتوصلك لوحدها جوه البرنامج";
+    } else if (main && main === win7) {
+      $("dl-meta").textContent = "Windows 7 / 8 • " + size(win7.size) + " • التحديثات بتوصلك لوحدها جوه البرنامج";
     } else if (main) {
       $("dl-meta").innerHTML = esc("Mac " + (main === macArm ? "بمعالج Apple (M1 وما بعده)" : "بمعالج Intel") +
         " • macOS 13 أو أحدث • " + size(main.size)) + ' • <a class="link" href="#mac-install">خطوات الفتح لأول مرة</a>';
@@ -177,7 +201,7 @@
     $("releases").innerHTML = list.slice(0, 8).map(function (r, i) {
       var dls = 0;
       (r.assets || []).forEach(function (a) { if (isInstaller(a)) dls += a.download_count || 0; });
-      var file = (r.assets || []).filter(function (a) { return isSetup(a) && !is32(a); })[0];
+      var file = newFirst(r.assets).filter(function (a) { return isSetup(a) && !is32(a); })[0];
       return '<article class="rel' + (i === 0 ? " latest" : "") + '">' +
         '<div class="rel-head"><h3>' + esc(r.name || r.tag_name) + "</h3>" +
         (i === 0 ? '<span class="tag">الأحدث</span>' : "") +
@@ -198,11 +222,11 @@
 
   // works even if the GitHub API is unreachable: the cards carry real links in the HTML
   (function markMine() {
-    var mine = $(ON_MAC ? "v-mac-arm" : "v-win64");
+    var mine = $(ON_MAC ? "v-mac-arm" : ON_OLD_WIN && !$("v-win7").hidden ? "v-win7" : "v-win64");
     if (!mine) return;
     mine.classList.add("mine");
     mine.querySelector(".vmine").hidden = false;
-    if (ON_MAC) document.querySelectorAll("a.dl-link").forEach(function (a) { a.href = mine.href; });
+    if (ON_MAC || ON_OLD_WIN) document.querySelectorAll("a.dl-link").forEach(function (a) { a.href = mine.href; });
   })();
 
   // tutorial video: thumbnail first, the YouTube player loads only when clicked

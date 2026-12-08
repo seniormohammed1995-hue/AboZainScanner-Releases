@@ -15,7 +15,11 @@ window.SITE_CONFIG = {
   whatsapp: "201093633697",
 
   // الرسالة اللي بتتكتب تلقائياً لما حد يفتح الواتساب من الموقع
-  whatsappMessage: "السلام عليكم، عندي استفسار بخصوص برنامج AboZain Scanner",
+  whatsappMessage: "السلام عليكم، عندي استفسار بخصوص برنامج ZainScanner",
+
+  // كود البرنامج في Microsoft Store (ZainScanner = "9NX5PVCLXJ4V").
+  // سيبه فاضي لحد ما البرنامج ينزل على المتجر فعلاً، وبعدها حطّه وزرار المتجر هيظهر لوحده.
+  msStore: "",
 
   // كود عدّاد الزيارات من goatcounter.com (الجزء اللي قبل .goatcounter.com)
   // فاضي = العداد مقفول
