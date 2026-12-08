@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "settings": {
+    "min_launches": 3,
+    "min_gap_hours": 72,
+    "seconds": 6,
+    "max_dismiss": 2,
+    "counter": "https://abozain.goatcounter.com/count"
+  },
+  "messages": [
+    {
+      "id": "tutorial-scan-1",
+      "enabled": true,
+      "trigger": "launch",
+      "icon": "play",
+      "title": "شوف البرنامج شغال في 5 دقايق",
+      "text": "فيديو شرح: من صورة الموبايل لـ PDF نظيف وجاهز للطباعة.",
+      "button": { "label": "شوف الفيديو", "action": "url", "url": "https://youtu.be/09uZ0nrDl2s" },
+      "max_shows": 2,
+      "priority": 5
+    },
+    {
+      "id": "android-waitlist-1",
+      "enabled": true,
+      "trigger": "launch",
+      "icon": "sparkles",
+      "title": "البرنامج جاي على الموبايل",
+      "text": "نسخة الأندرويد تحت التجهيز. سجّل اسمك عشان تبقى من أول المجربين.",
+      "button": { "label": "سجّل اسمك", "action": "url", "url": "https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/android.html?utm_source=app&utm_campaign=android_toast" },
+      "max_shows": 2,
+      "priority": 4
+    },
+    {
+      "id": "support-1",
+      "enabled": true,
+      "trigger": "value",
+      "icon": "heart",
+      "title": "البرنامج وفّر عليك وقت؟",
+      "text": "البرنامج مجاني ومن غير إعلانات. لو عجبك، ادعم استمراره بأي مبلغ ولو بسيط.",
+      "button": { "label": "ادعم المطوّر", "action": "support" },
+      "max_shows": 3,
+      "priority": 3
+    }
+  ]
+}
