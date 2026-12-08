@@ -148,10 +148,19 @@
     });
 
     var setup64 = newFirst(latest.assets).filter(function (a) { return isSetup(a) && !is32(a); })[0];
-    var setup32 = newFirst(latest.assets).filter(function (a) { return isSetup(a) && is32(a); })[0];
-    var macArm = newFirst(latest.assets).filter(function (a) { return isMac(a, "arm64"); })[0];
-    var macIntel = newFirst(latest.assets).filter(function (a) { return isMac(a, "intel"); })[0];
-    var win7 = (latest.assets || []).filter(isWin7)[0];
+    // a release can ship without some files (e.g. 64-bit only) -> take each file from the
+    // newest release that has it
+    function newest(test) {
+      for (var i = 0; i < list.length; i++) {
+        var f = newFirst(list[i].assets).filter(test)[0];
+        if (f) return f;
+      }
+    }
+    var setup32 = newest(function (a) { return isSetup(a) && is32(a); });
+    var macArm = newest(function (a) { return isMac(a, "arm64"); });
+    var macIntel = newest(function (a) { return isMac(a, "intel"); });
+    var win7 = newest(isWin7);
+    if (win7) $("v-win7").hidden = false;
     var ver = (latest.tag_name || "").replace(/^v/i, "");
     // Mac visitors get the Mac file on the big button (Apple chip is the common case;
     // Intel is one click away under it). Everyone else gets Windows 64-bit.
@@ -213,7 +222,7 @@
 
   // works even if the GitHub API is unreachable: the cards carry real links in the HTML
   (function markMine() {
-    var mine = $(ON_MAC ? "v-mac-arm" : ON_OLD_WIN ? "v-win7" : "v-win64");
+    var mine = $(ON_MAC ? "v-mac-arm" : ON_OLD_WIN && !$("v-win7").hidden ? "v-win7" : "v-win64");
     if (!mine) return;
     mine.classList.add("mine");
     mine.querySelector(".vmine").hidden = false;
