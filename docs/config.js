@@ -26,8 +26,8 @@ window.SITE_CONFIG = {
   // formAction شكله: "https://docs.google.com/forms/d/e/<كود الفورم>/formResponse"
   // وكل خانة تحتها بتاخد رقم السؤال في الفورم، شكله: "entry.123456789"
   android: {
-    formAction: "",
-    form: { name: "", email: "", gov: "", use: "", tester: "", source: "" }
+    formAction: "https://docs.google.com/forms/d/e/1FAIpQLScx_ebLsmwlogQAMqwPJwzaQFaRTPHi5s7vT3PVFTS87XnlZA/formResponse",
+    form: { name: "entry.1841719997", email: "entry.1582040238", gov: "entry.711516996", use: "entry.1652064263", tester: "entry.724147278", source: "entry.149155346" }
   },
 
   // إيميل للتواصل (اختياري)
