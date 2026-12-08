@@ -26,6 +26,9 @@
   function newFirst(list) { return (list || []).slice().sort(function (a, b) { return isLegacy(a) - isLegacy(b); }); }
   function is32(a) { return /-32bit\.exe$/i.test(a.name); }
   function isMac(a, arch) { return new RegExp("-mac-" + arch + "\\.dmg$", "i").test(a.name); }
+  function isWin7(a) { return /^ZainScanner-Win7-Setup-.*\.exe$/i.test(a.name); }
+  // Windows 7 = NT 6.1, 8 = 6.2, 8.1 = 6.3 (Windows 10/11 say NT 10.0)
+  var ON_OLD_WIN = /Windows NT 6\.[123]/.test(navigator.userAgent || "");
   function isInstaller(a) { return /\.(exe|dmg)$/i.test(a.name); }
   var ON_MAC = /Mac/i.test(navigator.platform || "") || /Macintosh|Mac OS X/i.test(navigator.userAgent || "");
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent || "")) ON_MAC = false;
@@ -148,17 +151,18 @@
     var setup32 = newFirst(latest.assets).filter(function (a) { return isSetup(a) && is32(a); })[0];
     var macArm = newFirst(latest.assets).filter(function (a) { return isMac(a, "arm64"); })[0];
     var macIntel = newFirst(latest.assets).filter(function (a) { return isMac(a, "intel"); })[0];
+    var win7 = (latest.assets || []).filter(isWin7)[0];
     var ver = (latest.tag_name || "").replace(/^v/i, "");
     // Mac visitors get the Mac file on the big button (Apple chip is the common case;
     // Intel is one click away under it). Everyone else gets Windows 64-bit.
-    var main = ON_MAC && (macArm || macIntel) ? (macArm || macIntel) : setup64;
+    var main = ON_MAC && (macArm || macIntel) ? (macArm || macIntel) : (ON_OLD_WIN && win7) ? win7 : setup64;
 
     document.querySelectorAll("a.dl-link").forEach(function (a) {
       if (main) a.href = main.browser_download_url;
     });
     $("dl-ver").textContent = ver ? "v" + ver : "";
 
-    var cards = [["v-win64", setup64], ["v-win32", setup32], ["v-mac-arm", macArm], ["v-mac-intel", macIntel]];
+    var cards = [["v-win64", setup64], ["v-win32", setup32], ["v-mac-arm", macArm], ["v-mac-intel", macIntel], ["v-win7", win7]];
     cards.forEach(function (o) {
       var card = $(o[0]);
       if (!o[1]) return;  // keep the built-in link
@@ -173,6 +177,8 @@
     if (main && main === setup64) {
       $("dl-meta").textContent = "Windows 10 / 11 (64 بت) • " + size(setup64.size) +
         " • التحديثات بتوصلك لوحدها جوه البرنامج";
+    } else if (main && main === win7) {
+      $("dl-meta").textContent = "Windows 7 / 8 • " + size(win7.size) + " • التحديثات بتوصلك لوحدها جوه البرنامج";
     } else if (main) {
       $("dl-meta").innerHTML = esc("Mac " + (main === macArm ? "بمعالج Apple (M1 وما بعده)" : "بمعالج Intel") +
         " • macOS 13 أو أحدث • " + size(main.size)) + ' • <a class="link" href="#mac-install">خطوات الفتح لأول مرة</a>';
@@ -207,11 +213,11 @@
 
   // works even if the GitHub API is unreachable: the cards carry real links in the HTML
   (function markMine() {
-    var mine = $(ON_MAC ? "v-mac-arm" : "v-win64");
+    var mine = $(ON_MAC ? "v-mac-arm" : ON_OLD_WIN ? "v-win7" : "v-win64");
     if (!mine) return;
     mine.classList.add("mine");
     mine.querySelector(".vmine").hidden = false;
-    if (ON_MAC) document.querySelectorAll("a.dl-link").forEach(function (a) { a.href = mine.href; });
+    if (ON_MAC || ON_OLD_WIN) document.querySelectorAll("a.dl-link").forEach(function (a) { a.href = mine.href; });
   })();
 
   // tutorial video: thumbnail first, the YouTube player loads only when clicked
