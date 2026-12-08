@@ -198,3 +198,18 @@ details p{margin:0 0 16px;color:var(--muted)}
 .chapters b{color:var(--accent);direction:ltr;display:inline-block;margin-inline-end:4px}
 .small-muted{font-size:15px;margin-top:10px}
 @media (max-width:640px){.yt-btn svg{width:56px;height:40px}.chapters button{font-size:13.5px;padding:4px 11px}}
+
+/* android signup teaser */
+.nav-and{color:var(--accent2)!important}
+.nav-and i{font-style:normal;font-size:11px;background:var(--accent);color:#fff;border-radius:99px;padding:1px 7px;margin-inline-start:4px;vertical-align:2px}
+.and-strip{display:flex;align-items:center;gap:16px;margin:8px auto 0;max-width:920px;padding:14px 18px;border-radius:18px;background:linear-gradient(90deg,rgba(249,115,22,.16),rgba(251,191,36,.06));border:1px solid rgba(249,115,22,.45);transition:transform .15s,border-color .15s}
+.and-strip:hover{transform:translateY(-2px);border-color:var(--accent)}
+.and-ic{font-size:30px;line-height:1}
+.and-tx{display:grid;flex:1;line-height:1.5}
+.and-tx b{font-size:18px}
+.and-tx small{color:var(--muted);font-size:14.5px}
+@media (max-width:560px){.and-strip{flex-wrap:wrap;gap:10px}.and-strip .btn{width:100%;justify-content:center}}
+.links{gap:16px}
+.links a{white-space:nowrap}
+@media (min-width:861px) and (max-width:1240px){.links{gap:12px;font-size:15px}}
+@media (min-width:861px) and (max-width:1120px){.links{gap:10px;font-size:14.5px}.nav-and i{display:none}.nav-in{gap:16px}}
