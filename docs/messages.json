@@ -14,8 +14,15 @@
       "trigger": "launch",
       "icon": "play",
       "title": "شوف البرنامج شغال في 5 دقايق",
+      "title_en": "See the app in action in 5 minutes",
       "text": "فيديو شرح: من صورة الموبايل لـ PDF نظيف وجاهز للطباعة.",
-      "button": { "label": "شوف الفيديو", "action": "url", "url": "https://youtu.be/09uZ0nrDl2s" },
+      "text_en": "Video guide: from a phone photo to a clean, print-ready PDF.",
+      "button": {
+        "label": "شوف الفيديو",
+        "action": "url",
+        "url": "https://youtu.be/09uZ0nrDl2s",
+        "label_en": "Watch the video"
+      },
       "max_shows": 2,
       "priority": 5
     },
@@ -25,8 +32,15 @@
       "trigger": "launch",
       "icon": "sparkles",
       "title": "البرنامج جاي على الموبايل",
+      "title_en": "ZainScanner is coming to Android",
       "text": "نسخة الأندرويد تحت التجهيز. سجّل اسمك عشان تبقى من أول المجربين.",
-      "button": { "label": "سجّل اسمك", "action": "url", "url": "https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/android.html?utm_source=app&utm_campaign=android_toast" },
+      "text_en": "The Android version is on its way. Sign up to be one of the first testers.",
+      "button": {
+        "label": "سجّل اسمك",
+        "action": "url",
+        "url": "https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/android.html?utm_source=app&utm_campaign=android_toast",
+        "label_en": "Sign up"
+      },
       "max_shows": 2,
       "priority": 4
     },
@@ -36,8 +50,14 @@
       "trigger": "value",
       "icon": "heart",
       "title": "البرنامج وفّر عليك وقت؟",
+      "title_en": "Did the app save you time?",
       "text": "البرنامج مجاني ومن غير إعلانات. لو عجبك، ادعم استمراره بأي مبلغ ولو بسيط.",
-      "button": { "label": "ادعم المطوّر", "action": "support" },
+      "text_en": "The app is free with no ads. If you like it, support its future with any amount.",
+      "button": {
+        "label": "ادعم المطوّر",
+        "action": "support",
+        "label_en": "Support the developer"
+      },
       "max_shows": 3,
       "priority": 3
     }

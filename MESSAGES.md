@@ -17,7 +17,9 @@
   "icon": "heart",
   "title": "البرنامج وفّر عليك وقت؟",
   "text": "البرنامج مجاني ومن غير إعلانات. لو عجبك، ادعم استمراره بأي مبلغ.",
-  "button": { "label": "ادعم المطوّر", "action": "support" },
+  "title_en": "Did the app save you time?",
+  "text_en": "The app is free with no ads. If you like it, support its future with any amount.",
+  "button": { "label": "ادعم المطوّر", "label_en": "Support the developer", "action": "support" },
   "max_shows": 3,
   "priority": 3
 }
@@ -31,7 +33,8 @@
 | `icon` | الأيقونة | `heart` `info` `sparkles` `play` `printer` `pdf` `settings` |
 | `title` | العنوان (اختياري، لحد 80 حرف) | |
 | `text` | نص الرسالة (لحد 220 حرف، الأحسن سطرين) | |
-| `button` | زرار واحد (اختياري) | `action`: `support` (يفتح «ادعم المطوّر») · `url` (يفتح لينك، لازم يبدأ بـ `https://`) · `update` (يدوّر على تحديث) · `settings` · `none` |
+| `title_en` / `text_en` | نفس الرسالة بالإنجليزي للي واجهتهم إنجليزي. **من غيرها الرسالة مش هتظهر في الواجهة الإنجليزية** (عشان محدش يشوف عربي في واجهة إنجليزي) | |
+| `button` | زرار واحد (اختياري): `label` عربي و`label_en` إنجليزي | `action`: `support` (يفتح «ادعم المطوّر») · `url` (يفتح لينك، لازم يبدأ بـ `https://`) · `update` (يدوّر على تحديث) · `settings` · `none` |
 | `max_shows` | أقصى عدد مرات تظهر للشخص الواحد | الافتراضي 3 |
 | `priority` | الأولوية لو فيه كذا رسالة | الرقم الأكبر يظهر الأول |
 | `platforms` | لمين (اختياري) | `["windows"]` أو `["mac"]` أو الاتنين |
