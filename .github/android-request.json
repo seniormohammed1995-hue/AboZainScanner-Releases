@@ -1,4 +1,1 @@
-{
-  "source_ref": "claude/project-thread-1pf4i3",
-  "note": "test APK phase 1 (ink saver speed fix)"
-}
+{"source_ref":"claude/project-thread-1pf4i3","note":"test APK phase 1.1: AI page detection + drag trash/cancel + RTL drag fix (dcb5b17)"}
