@@ -1,0 +1,25 @@
+# Copies the tested installers from the DRAFT release build-<version> to the public release
+# v<version> (no rebuild). Triggered by changing .github/publish-request.json; only run after
+# the owner's OK. The Store .msix and SHA256SUMS stay in the draft (msix goes to Partner Center).
+name: publish-draft
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/publish-request.json"]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          VER=$(jq -r .version .github/publish-request.json)
+          mkdir out && cd out
+          gh release download "build-$VER" -R "$GITHUB_REPOSITORY" -p "*.exe" -p "*.dmg" -p SHA256SUMS.txt
+          sha256sum -c --ignore-missing SHA256SUMS.txt
+          ls -la
+          gh release upload "v$VER" *.exe *.dmg -R "$GITHUB_REPOSITORY" --clobber
+          gh release view "v$VER" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
