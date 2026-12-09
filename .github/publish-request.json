@@ -1,2 +1,2 @@
 { "version": "1.11.0", "draft_tag": "test-1.11.0-48383766640",
-  "why": "Win7 installer rebuilt with numpy 1.23.5 (old-CPU crash fix), owner approved replacing it" }
+  "why": "Win7 installer rebuilt with numpy 1.23.5 (old-CPU crash fix), owner approved replacing it", "attempt": 2 }

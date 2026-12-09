@@ -23,5 +23,5 @@ jobs:
           gh release download "$DRAFT" -R "$GITHUB_REPOSITORY" -p "*.exe" -p "*.dmg" -p SHA256SUMS.txt
           sha256sum -c --ignore-missing SHA256SUMS.txt
           ls -la
-          gh release upload "v$VER" *.exe *.dmg -R "$GITHUB_REPOSITORY" --clobber
+          shopt -s nullglob; gh release upload "v$VER" *.exe *.dmg -R "$GITHUB_REPOSITORY" --clobber
           gh release view "v$VER" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
