@@ -9,49 +9,34 @@ on:
 permissions:
   contents: read
 jobs:
-  probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: win64-py312-x64, py: "3.12", arch: x64, sets: "numpy==2.3.5,opencv-python-headless==4.12.0.88;numpy==2.2.6,opencv-python-headless==4.12.0.88;numpy==2.1.3,opencv-python-headless==4.11.0.86;numpy==1.26.4,opencv-python-headless==4.10.0.84;numpy==2.3.5,opencv-python-headless==4.10.0.84" }
-    name: ${{ matrix.name }}
+  release-x64:
+    # The published 1.11.0 64-bit installer on old-CPU chips (Penryn = Core 2 45nm, no SSE4.2;
+    # Nehalem = first x86-64-v2), with a plain-python control run to spot emulator artifacts.
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.py }}
-          architecture: ${{ matrix.arch }}
+          python-version: "3.12"
       - uses: petarpetrovt/setup-sde@v6.0
         with:
           environmentVariableName: SDE_PATH
           sdeVersion: 9.58.0
-      - name: Probe each numpy/OpenCV combo on an emulated Core 2 (Merom) and a modern CPU
-        shell: pwsh
+      - shell: pwsh
         run: |
-          $sde = Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1
-          Write-Host "SDE:" $sde.FullName
-          python -m pip install --upgrade pip | Out-Null
-          $summary = @()
-          foreach ($set in "${{ matrix.sets }}".Split(";")) {
-            $pk = $set.Split(",")
-            python -m pip install --only-binary=:all: --force-reinstall --no-deps -q @pk
-            if ($LASTEXITCODE) { $summary += "$set : INSTALL FAILED"; continue }
-            $v = python -c "import numpy,cv2;print(numpy.__version__, cv2.__version__)"
-            foreach ($cpu in "-mrm", "-hsw") {
-              Write-Host "===== $set ($v) on $cpu"
-              $out = & $sde.FullName $cpu -- python .github/cpu-test/probe.py 2>&1 | Out-String
-              $code = $LASTEXITCODE
-              Write-Host $out
-              $last = ($out.Trim() -split "`n" | Where-Object { $_ -match "ok|PASSED|numpy |cv2 |Error|error" } | Select-Object -Last 3) -join " | "
-              $summary += "$set ($v) $cpu : exit $code / $last"
-            }
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          gh release download v1.11.0 -R $env:GITHUB_REPOSITORY -p "ZainScanner-Setup-1.11.0.exe"
+          Start-Process .\ZainScanner-Setup-1.11.0.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=C:\zs" -Wait
+          $exe = Get-ChildItem C:\zs -Filter *.exe | Where-Object Name -notmatch "unins" | Select-Object -First 1
+          Write-Host "installed:" $exe.FullName
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $res = @()
+          foreach ($cpu in "-hsw", "-nhm", "-pnr", "-mrm") {
+            $o = & $sde $cpu -- python -c "print('plain python ok')" 2>&1 | Out-String
+            $res += "control python $cpu : exit $LASTEXITCODE / " + (($o.Trim() -split "`n")[-1])
+            $o = & $sde $cpu -- $exe.FullName --selftest 2>&1 | Out-String
+            $res += "release 1.11.0 x64 $cpu : exit $LASTEXITCODE / " + (($o.Trim() -split "`n")[-1])
           }
-          Write-Host "`n===== SUMMARY"; $summary | ForEach-Object { Write-Host $_; Write-Host "::warning::$_" }
-          $summary | Out-File -Encoding utf8 summary-${{ matrix.name }}.txt
-      - uses: actions/upload-artifact@v4
-        with:
-          name: summary-${{ matrix.name }}
-          path: summary-*.txt
-          retention-days: 3
+          $res | ForEach-Object { Write-Host "::warning::$_" }
