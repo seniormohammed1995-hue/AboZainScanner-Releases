@@ -43,11 +43,14 @@ jobs:
             $v = python -c "import numpy,cv2;print(numpy.__version__, cv2.__version__)"
             foreach ($cpu in "-mrm", "-hsw") {
               Write-Host "===== $set ($v) on $cpu"
-              & $sde.FullName $cpu -- python .github/cpu-test/probe.py 2>&1 | Out-Host
-              $summary += "$set ($v) $cpu : exit $LASTEXITCODE"
+              $out = & $sde.FullName $cpu -- python .github/cpu-test/probe.py 2>&1 | Out-String
+              $code = $LASTEXITCODE
+              Write-Host $out
+              $last = ($out.Trim() -split "`n" | Where-Object { $_ -match "ok|PASSED|numpy |cv2 |Error|error" } | Select-Object -Last 1)
+              $summary += "$set ($v) $cpu : exit $code / $last"
             }
           }
-          Write-Host "`n===== SUMMARY"; $summary | ForEach-Object { Write-Host $_ }
+          Write-Host "`n===== SUMMARY"; $summary | ForEach-Object { Write-Host $_; Write-Host "::warning::$_" }
           $summary | Out-File -Encoding utf8 summary-${{ matrix.name }}.txt
       - uses: actions/upload-artifact@v4
         with:
