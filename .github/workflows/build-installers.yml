@@ -296,15 +296,17 @@ jobs:
           done
           ls -la
           sha256sum * | tee SHA256SUMS.txt
-      - name: Draft release build-${{ env.VER }}
+      - name: Draft release
         run: |
           TAG="build-$VER"
+          # a partial (test) build must never replace the full draft
+          [ "${{ needs.request.outputs.targets }}" = "mac win32 win7 store" ] || TAG="test-$VER-${{ github.run_id }}"
           gh release delete "$TAG" -R "$GITHUB_REPOSITORY" -y 2>/dev/null || true
           gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
             --title "Build $VER (draft, not for users)" \
             --notes "Run ${{ github.run_id }}, source ${{ needs.request.outputs.ref }}. Not published."
       - name: Attach to the public release v${{ env.VER }}
-        if: ${{ needs.request.outputs.publish == 'true' }}
+        if: ${{ needs.request.outputs.publish == 'true' && needs.request.outputs.targets == 'mac win32 win7 store' }}
         run: |
           cd out
           gh release upload "v$VER" $(ls *.exe *.dmg) -R "$GITHUB_REPOSITORY" --clobber
