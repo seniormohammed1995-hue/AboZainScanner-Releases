@@ -30,14 +30,16 @@ jobs:
         shell: pwsh
         run: |
           gh release download v1.11.0 -R $env:GITHUB_REPOSITORY -p "ZainScanner-Setup-1.11.0.exe"
-          Start-Process .\ZainScanner-Setup-1.11.0.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=C:\zs" -Wait
+          $p = Start-Process .\ZainScanner-Setup-1.11.0.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=C:\zs" -PassThru
+          $p.WaitForExit(); Write-Host "setup exit" $p.ExitCode
+          Get-Process | Where-Object { $_.Path -like "C:\zs\*" } | Stop-Process -Force -ErrorAction SilentlyContinue
           Get-ChildItem C:\zs -Filter *.exe | ForEach-Object { Write-Host $_.FullName }
       - name: Selftest natively
         timeout-minutes: 3
         shell: pwsh
         run: |
           $env:QT_QPA_PLATFORM = "offscreen"
-          $p = Start-Process C:\zs\AboZainScanner.exe -ArgumentList "--selftest" -Wait -PassThru
+          $p = Start-Process C:\zs\AboZainScanner.exe -ArgumentList "--selftest" -PassThru; $p.WaitForExit()
           Write-Host "::warning::native selftest exit $($p.ExitCode)"
       - name: Control + selftest on emulated nhm
         timeout-minutes: 15
