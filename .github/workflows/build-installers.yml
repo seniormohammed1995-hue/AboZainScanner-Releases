@@ -29,7 +29,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-installers
+  # per branch: a push on another branch (other work) must not cancel this build
+  group: build-installers-${{ github.ref }}
   cancel-in-progress: true
 
 env:
