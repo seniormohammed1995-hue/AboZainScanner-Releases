@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   release-x64:
+    timeout-minutes: 60
     # The published 1.11.0 64-bit installer on old-CPU chips (Penryn = Core 2 45nm, no SSE4.2;
     # Nehalem = first x86-64-v2), with a plain-python control run to spot emulator artifacts.
     runs-on: windows-latest
@@ -24,19 +25,50 @@ jobs:
         with:
           environmentVariableName: SDE_PATH
           sdeVersion: 9.58.0
-      - shell: pwsh
+      - name: Install the published 1.11.0 64-bit
+        timeout-minutes: 5
+        shell: pwsh
         run: |
-          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
           gh release download v1.11.0 -R $env:GITHUB_REPOSITORY -p "ZainScanner-Setup-1.11.0.exe"
           Start-Process .\ZainScanner-Setup-1.11.0.exe -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=C:\zs" -Wait
-          $exe = Get-ChildItem C:\zs -Filter *.exe | Where-Object Name -notmatch "unins" | Select-Object -First 1
-          Write-Host "installed:" $exe.FullName
+          Get-ChildItem C:\zs -Filter *.exe | ForEach-Object { Write-Host $_.FullName }
+      - name: Selftest natively
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
           $env:QT_QPA_PLATFORM = "offscreen"
-          $res = @()
-          foreach ($cpu in "-hsw", "-nhm", "-pnr", "-mrm") {
-            $o = & $sde $cpu -- python -c "print('plain python ok')" 2>&1 | Out-String
-            $res += "control python $cpu : exit $LASTEXITCODE / " + (($o.Trim() -split "`n")[-1])
-            $o = & $sde $cpu -- $exe.FullName --selftest 2>&1 | Out-String
-            $res += "release 1.11.0 x64 $cpu : exit $LASTEXITCODE / " + (($o.Trim() -split "`n")[-1])
-          }
-          $res | ForEach-Object { Write-Host "::warning::$_" }
+          $p = Start-Process C:\zs\AboZainScanner.exe -ArgumentList "--selftest" -Wait -PassThru
+          Write-Host "::warning::native selftest exit $($p.ExitCode)"
+      - name: Control + selftest on emulated nhm
+        timeout-minutes: 15
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          $o = & $sde -nhm -- python -c "print('plain python ok')" 2>&1 | Out-String
+          Write-Host "::warning::control python -nhm: exit $LASTEXITCODE / $((($o.Trim() -split "`n")[-1]))"
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $o = & $sde -nhm -- C:\zs\AboZainScanner.exe --selftest 2>&1 | Out-String
+          Write-Host "::warning::release 1.11.0 x64 -nhm: exit $LASTEXITCODE / $((($o.Trim() -split "`n")[-1]))"
+      - name: Control + selftest on emulated pnr
+        timeout-minutes: 15
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          $o = & $sde -pnr -- python -c "print('plain python ok')" 2>&1 | Out-String
+          Write-Host "::warning::control python -pnr: exit $LASTEXITCODE / $((($o.Trim() -split "`n")[-1]))"
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $o = & $sde -pnr -- C:\zs\AboZainScanner.exe --selftest 2>&1 | Out-String
+          Write-Host "::warning::release 1.11.0 x64 -pnr: exit $LASTEXITCODE / $((($o.Trim() -split "`n")[-1]))"
+      - name: Control + selftest on emulated mrm
+        timeout-minutes: 15
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          $o = & $sde -mrm -- python -c "print('plain python ok')" 2>&1 | Out-String
+          Write-Host "::warning::control python -mrm: exit $LASTEXITCODE / $((($o.Trim() -split "`n")[-1]))"
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $o = & $sde -mrm -- C:\zs\AboZainScanner.exe --selftest 2>&1 | Out-String
+          Write-Host "::warning::release 1.11.0 x64 -mrm: exit $LASTEXITCODE / $((($o.Trim() -split "`n")[-1]))"
