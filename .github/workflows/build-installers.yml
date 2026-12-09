@@ -36,6 +36,7 @@ jobs:
       ref: ${{ steps.r.outputs.ref }}
       version: ${{ steps.r.outputs.version }}
       publish: ${{ steps.r.outputs.publish }}
+      targets: ${{ steps.r.outputs.targets }}
     steps:
       - uses: actions/checkout@v4
       - id: r
@@ -43,6 +44,7 @@ jobs:
           echo "ref=$(jq -r .source_ref .github/build-request.json)" >> "$GITHUB_OUTPUT"
           echo "version=$(jq -r .version .github/build-request.json)" >> "$GITHUB_OUTPUT"
           echo "publish=$(jq -r .publish .github/build-request.json)" >> "$GITHUB_OUTPUT"
+          echo "targets=$(jq -r '.targets // "mac win32 win7 store"' .github/build-request.json)" >> "$GITHUB_OUTPUT"
           cat .github/build-request.json
       - name: Source token works and version matches
         uses: actions/checkout@v4
@@ -59,6 +61,7 @@ jobs:
 
   mac:
     needs: request
+    if: contains(needs.request.outputs.targets, 'mac')
     strategy:
       fail-fast: false
       matrix:
@@ -107,6 +110,7 @@ jobs:
 
   win32:
     needs: request
+    if: contains(needs.request.outputs.targets, 'win32')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -154,6 +158,7 @@ jobs:
 
   win7:
     needs: request
+    if: contains(needs.request.outputs.targets, 'win7')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -190,6 +195,19 @@ jobs:
         run: |
           $p = Start-Process -FilePath "dist\win7\AboZainScanner\AboZainScanner.exe" -ArgumentList "--selftest" -Wait -PassThru
           if ($p.ExitCode -ne 0) { exit 1 }
+      - uses: petarpetrovt/setup-sde@v6.0
+        with:
+          environmentVariableName: SDE_PATH
+          sdeVersion: 9.58.0
+      - name: Run on an emulated old CPU (Core 2 / Pentium E5xxx class, no SSE4 / AVX)
+        shell: pwsh
+        run: |
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & $sde -mrm -- dist\win7\AboZainScanner\AboZainScanner.exe --selftest 2>&1 | Out-Host
+          $code = $LASTEXITCODE
+          Write-Host "::warning::win7 selftest on emulated Core 2: exit $code"
+          if ($code -ne 0) { exit 1 }
       - name: Windows 7 compatibility check (imports of every bundled DLL + the setup)
         run: |
           python tools/win7_check.py dist/win7/AboZainScanner
@@ -207,6 +225,7 @@ jobs:
 
   store:
     needs: request
+    if: contains(needs.request.outputs.targets, 'store')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

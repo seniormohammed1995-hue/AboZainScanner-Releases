@@ -1,6 +1,6 @@
 {
-  "source_ref": "7a7c54238de7941680cd03843dfc3d5834713524",
+  "source_ref": "0ad47a28d21b4eed9540119dfdbcac80daeef7bf",
   "version": "1.11.0",
-  "publish": false,
-  "attempt": 4
+  "targets": "win7",
+  "publish": false
 }
