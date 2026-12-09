@@ -1,4 +1,4 @@
-# Copies the tested installers from the DRAFT release build-<version> to the public release
+# Copies the tested installers from a DRAFT release (draft_tag, default build-<version>) to the public release
 # v<version> (no rebuild). Triggered by changing .github/publish-request.json; only run after
 # the owner's OK. The Store .msix and SHA256SUMS stay in the draft (msix goes to Partner Center).
 name: publish-draft
@@ -16,9 +16,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          VER=$(jq -r .version .github/publish-request.json)
+          R=.github/publish-request.json
+          VER=$(jq -r .version $R)
+          DRAFT=$(jq -r '.draft_tag // empty' $R); DRAFT=${DRAFT:-build-$VER}
           mkdir out && cd out
-          gh release download "build-$VER" -R "$GITHUB_REPOSITORY" -p "*.exe" -p "*.dmg" -p SHA256SUMS.txt
+          gh release download "$DRAFT" -R "$GITHUB_REPOSITORY" -p "*.exe" -p "*.dmg" -p SHA256SUMS.txt
           sha256sum -c --ignore-missing SHA256SUMS.txt
           ls -la
           gh release upload "v$VER" *.exe *.dmg -R "$GITHUB_REPOSITORY" --clobber
