@@ -1,0 +1,54 @@
+# Builds a TEST APK of the ZainScanner Android app here, in the PUBLIC repo (free Actions minutes),
+# from the PRIVATE source repo (checked out with the read-only SOURCE_REPO_TOKEN, never committed).
+# The APK goes to a DRAFT release "android-test-<run>" — drafts are invisible to the public.
+# The real app is only distributed through Google Play.
+name: android-test-build
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/android-request.json", ".github/workflows/android-test-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-test-build
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: echo "ref=$(jq -r .source_ref .github/android-request.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: ${{ steps.r.outputs.ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: src
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build debug APK
+        working-directory: src/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Unit tests
+        working-directory: src/android
+        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Draft release with the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git -C src rev-parse --short HEAD)
+          cp src/android/app/build/outputs/apk/debug/app-debug.apk "ZainScanner-android-test-$SHA.apk"
+          rm -rf src
+          gh release create "android-test-${{ github.run_number }}" --draft --repo "${{ github.repository }}" \
+            --title "Android test $SHA (run ${{ github.run_number }})" --notes "Test build, not for distribution." \
+            "ZainScanner-android-test-$SHA.apk"
