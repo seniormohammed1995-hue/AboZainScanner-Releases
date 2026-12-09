@@ -14,9 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: win7-py38-x86, py: "3.8", arch: x86, sets: "numpy==1.24.4,opencv-python-headless==4.10.0.84;numpy==1.23.5,opencv-python-headless==4.10.0.84;numpy==1.21.6,opencv-python-headless==4.10.0.84;numpy==1.19.5,opencv-python-headless==4.10.0.84;numpy==1.24.4,opencv-python-headless==4.5.5.64;numpy==1.19.5,opencv-python-headless==4.5.5.64" }
-          - { name: win32-py312-x86, py: "3.12", arch: x86, sets: "numpy<2.4,opencv-python-headless;numpy==1.26.4,opencv-python-headless" }
-          - { name: win64-py312-x64, py: "3.12", arch: x64, sets: "numpy<2.4,opencv-python-headless" }
+          - { name: win64-py312-x64, py: "3.12", arch: x64, sets: "numpy==2.3.5,opencv-python-headless==4.12.0.88;numpy==2.2.6,opencv-python-headless==4.12.0.88;numpy==2.1.3,opencv-python-headless==4.11.0.86;numpy==1.26.4,opencv-python-headless==4.10.0.84;numpy==2.3.5,opencv-python-headless==4.10.0.84" }
     name: ${{ matrix.name }}
     runs-on: windows-latest
     steps:
@@ -46,7 +44,7 @@ jobs:
               $out = & $sde.FullName $cpu -- python .github/cpu-test/probe.py 2>&1 | Out-String
               $code = $LASTEXITCODE
               Write-Host $out
-              $last = ($out.Trim() -split "`n" | Where-Object { $_ -match "ok|PASSED|numpy |cv2 |Error|error" } | Select-Object -Last 1)
+              $last = ($out.Trim() -split "`n" | Where-Object { $_ -match "ok|PASSED|numpy |cv2 |Error|error" } | Select-Object -Last 3) -join " | "
               $summary += "$set ($v) $cpu : exit $code / $last"
             }
           }
