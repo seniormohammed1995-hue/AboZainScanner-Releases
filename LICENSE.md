@@ -1,42 +1,46 @@
-# شروط استخدام برنامج AboZain Scanner
+# شروط استخدام «زين سكانر» ZainScanner
 
-**حقوق النشر © 2026 محمد علي (Mohamed Ali). جميع الحقوق محفوظة.**
+**حقوق النشر © 2026 محمد علي (Mohamed Ali) — Zain Dev. جميع الحقوق محفوظة.**
 
-برنامج AboZain Scanner (ويشمل ملفات التثبيت، والنسخ المحمولة، والأيقونات، والاسم، والشعار، وهذا الموقع) مملوك بالكامل لمحمد علي.
+«زين سكانر» (ZainScanner، وسابقاً AboZain Scanner) — ويشمل برنامج الكمبيوتر، وتطبيق الأندرويد، وملفات التثبيت، والأيقونات، والاسم، والشعار، وهذا الموقع — مملوك بالكامل لمحمد علي. هذا المستودع للتوزيع فقط، وليس برنامجاً مفتوح المصدر.
 
-## المسموح
+النص الكامل والمُلزِم للشروط:
+https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/terms.html
 
-- تحميل البرنامج وتثبيته واستخدامه **مجاناً** على أي عدد من الأجهزة، للاستخدام الشخصي أو في العمل.
-- مشاركة **لينك الموقع الرسمي** أو لينك صفحة الإصدارات مع أي شخص.
+سياسة الخصوصية:
+https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/privacy.html
 
-## غير المسموح بدون إذن كتابي من صاحب الحقوق
+## ملخص
+
+**المسموح:** تحميل البرنامج وتثبيته واستخدامه على أجهزتك، للاستخدام الشخصي أو في العمل، ومشاركة **اللينك الرسمي** مع أي شخص.
+
+**غير المسموح بدون إذن كتابي من صاحب الحقوق:**
 
 - بيع البرنامج أو تأجيره أو تضمينه في منتج أو خدمة مدفوعة.
-- إعادة رفع ملفات البرنامج أو نشرها على مواقع أو صفحات أو مجموعات أخرى (شارك اللينك الرسمي بدلاً من الملف).
-- تعديل البرنامج أو فك تجميعه (Reverse Engineering) أو إزالة اسم صاحبه أو شعاره أو نسبته لشخص أو جهة أخرى.
-- استخدام اسم «AboZain Scanner» أو شعاره لمنتج آخر.
+- إعادة رفع ملفاته أو نشرها على مواقع أو متاجر أو صفحات أو مجموعات أخرى.
+- تعديله أو فك تجميعه (Reverse Engineering) أو إزالة اسم صاحبه أو شعاره أو نسبته لغيره.
+- تجاوز مفاتيح التفعيل أو حدود النسخة المجانية، أو مشاركة مفتاح Pro.
+- استخدام اسم «زين سكانر» أو ZainScanner أو AboZain Scanner أو الشعار لمنتج آخر.
 
-## إخلاء المسؤولية
+**إخلاء المسؤولية:** البرنامج مقدَّم «كما هو» بدون أي ضمان صريح أو ضمني. صاحب الحقوق غير مسؤول عن أي ضرر أو فقدان بيانات ناتج عن استخدامه. احتفظ دائماً بنسخة من ملفاتك الأصلية.
 
-البرنامج مقدَّم «كما هو» بدون أي ضمان صريح أو ضمني. صاحب الحقوق غير مسؤول عن أي ضرر أو فقدان بيانات ناتج عن استخدامه. يُنصح دائماً بالاحتفاظ بنسخة من ملفاتك الأصلية.
-
-## الخصوصية
-
-كل معالجة الصور والملفات تتم على جهازك. البرنامج يتصل بالإنترنت فقط للتحقق من وجود إصدار جديد من صفحة الإصدارات الرسمية.
-
-للتواصل أو طلب إذن: من صفحة «تواصل معانا» على الموقع الرسمي
-https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/
+**القانون الحاكم:** قوانين جمهورية مصر العربية.
 
 ---
 
-# AboZain Scanner — Terms of Use
+# ZainScanner — Terms of Use (summary)
 
-**Copyright © 2026 Mohamed Ali. All rights reserved.**
+**Copyright © 2026 Mohamed Ali (Zain Dev). All rights reserved.**
 
-AboZain Scanner (including its installers, portable builds, icons, name, logo and this website) is the property of Mohamed Ali.
+ZainScanner (formerly AboZain Scanner) — the desktop app, the Android app, installers, icons, name, logo and website — is the property of Mohamed Ali. This repository is for distribution only; the software is not open source.
 
-**You may:** download, install and use the software free of charge, on any number of computers, for personal or business use; share the link to the official website or releases page.
+Full, binding terms: https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/terms.html#en
+Privacy policy: https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/privacy.html#en
 
-**You may not, without the copyright holder's written permission:** sell, rent or bundle the software in a paid product or service; re-upload or redistribute its files elsewhere (share the official link instead); modify, decompile or reverse-engineer it, or remove or replace its author's name or logo; use the "AboZain Scanner" name or logo for another product.
+**You may:** download, install and use the software on your devices for personal or business use, and share the official link.
 
-**Disclaimer:** the software is provided "as is", without warranty of any kind. The copyright holder is not liable for any damage or data loss arising from its use.
+**You may not, without the owner's written permission:** sell, rent or bundle it in a paid product or service; re-upload or redistribute its files; modify, decompile or reverse-engineer it, or remove or replace its author's name or logo; bypass activation keys or free-version limits, or share a Pro key; use the ZainScanner / AboZain Scanner names or logo for another product.
+
+**Disclaimer:** the software is provided "as is", without warranty of any kind. The owner is not liable for any damage or data loss arising from its use.
+
+**Governing law:** the laws of the Arab Republic of Egypt.
