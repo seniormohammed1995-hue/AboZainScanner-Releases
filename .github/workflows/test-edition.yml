@@ -90,6 +90,9 @@ jobs:
       - name: Smoke test (must say copy=test, build=nuitka; real app's data untouched)
         shell: pwsh
         run: |
+          # the unit tests above run as the official edition and leave its data behind: start clean
+          Remove-Item -Recurse -Force "$env:LOCALAPPDATA\AboZain Scanner" -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "HKCU:\Software\OpenScan\OpenScanDesktop" -ErrorAction SilentlyContinue
           $exe = "dist\ZainScannerTest\ZainScannerTest.exe"
           $log = "$env:LOCALAPPDATA\ZainScanner Test\logs\operations.log"
           $p = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru
