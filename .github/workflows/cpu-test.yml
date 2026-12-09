@@ -1,0 +1,56 @@
+# Old-CPU test: runs numpy / OpenCV (and the app's own --selftest) under Intel SDE emulating
+# a Core 2 "Merom" CPU (SSE3 + SSSE3, no SSE4.1/4.2/POPCNT/AVX), like the Pentium E5700 of a
+# Windows 7 user whose app crashed with 0xc000001d. Trigger: change .github/cpu-test.json.
+name: cpu-test
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/cpu-test.json", ".github/workflows/cpu-test.yml", ".github/cpu-test/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: win7-py38-x86, py: "3.8", arch: x86, sets: "numpy==1.24.4,opencv-python-headless==4.10.0.84;numpy==1.23.5,opencv-python-headless==4.10.0.84;numpy==1.21.6,opencv-python-headless==4.10.0.84;numpy==1.19.5,opencv-python-headless==4.10.0.84;numpy==1.24.4,opencv-python-headless==4.5.5.64;numpy==1.19.5,opencv-python-headless==4.5.5.64" }
+          - { name: win32-py312-x86, py: "3.12", arch: x86, sets: "numpy<2.4,opencv-python-headless;numpy==1.26.4,opencv-python-headless" }
+          - { name: win64-py312-x64, py: "3.12", arch: x64, sets: "numpy<2.4,opencv-python-headless" }
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.py }}
+          architecture: ${{ matrix.arch }}
+      - uses: petarpetrovt/setup-sde@v6.0
+        with:
+          environmentVariableName: SDE_PATH
+          sdeVersion: 9.58.0
+      - name: Probe each numpy/OpenCV combo on an emulated Core 2 (Merom) and a modern CPU
+        shell: pwsh
+        run: |
+          $sde = Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1
+          Write-Host "SDE:" $sde.FullName
+          python -m pip install --upgrade pip | Out-Null
+          $summary = @()
+          foreach ($set in "${{ matrix.sets }}".Split(";")) {
+            $pk = $set.Split(",")
+            python -m pip install --only-binary=:all: --force-reinstall --no-deps -q @pk
+            if ($LASTEXITCODE) { $summary += "$set : INSTALL FAILED"; continue }
+            $v = python -c "import numpy,cv2;print(numpy.__version__, cv2.__version__)"
+            foreach ($cpu in "-mrm", "-hsw") {
+              Write-Host "===== $set ($v) on $cpu"
+              & $sde.FullName $cpu -- python .github/cpu-test/probe.py 2>&1 | Out-Host
+              $summary += "$set ($v) $cpu : exit $LASTEXITCODE"
+            }
+          }
+          Write-Host "`n===== SUMMARY"; $summary | ForEach-Object { Write-Host $_ }
+          $summary | Out-File -Encoding utf8 summary-${{ matrix.name }}.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: summary-${{ matrix.name }}
+          path: summary-*.txt
+          retention-days: 3
