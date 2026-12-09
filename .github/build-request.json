@@ -1,6 +1,7 @@
 {
-  "source_ref": "7a7c54238de7941680cd03843dfc3d5834713524",
+  "source_ref": "7d13b9a2e483b3fe5a979c5a6f4a99da2b1641c1",
   "version": "1.11.0",
   "publish": false,
-  "attempt": 4
+  "draft_tag": "test-lgpl",
+  "attempt": 1
 }
