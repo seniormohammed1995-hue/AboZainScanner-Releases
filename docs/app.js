@@ -141,8 +141,9 @@
     if (!list.length) throw new Error("no releases");
     var latest = list[0];
 
-    // total downloads across every installer in every release
-    var total = 0;
+    // total downloads across every installer in every release, plus the downloads of old
+    // versions that were taken off the site (config.js pastDownloads)
+    var total = +C.pastDownloads || 0;
     list.forEach(function (r) {
       (r.assets || []).forEach(function (a) { if (isInstaller(a)) total += a.download_count || 0; });
     });
