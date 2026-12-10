@@ -118,7 +118,7 @@ jobs:
           name: mac-${{ matrix.arch }}
           path: dist/*.dmg
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 2
 
   win32:
     needs: request
@@ -206,7 +206,7 @@ jobs:
           name: win32
           path: dist/ZainScanner-Setup-*-32bit.exe
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 2
 
   # Windows 64-bit (the main download): same build as the laptop's, here for free.
   win64:
@@ -256,7 +256,7 @@ jobs:
           name: win64
           path: dist/ZainScanner-Setup-*.exe
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 2
 
   win7:
     needs: request
@@ -353,7 +353,7 @@ jobs:
           name: win7
           path: dist/ZainScanner-Win7-Setup-*.exe
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 2
 
   store:
     needs: request
@@ -401,7 +401,7 @@ jobs:
           name: store
           path: dist/*-store.msix
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 2
 
   # Files -> DRAFT release "build-<version>" (users and the in-app updater can't see drafts).
   # publish=true additionally attaches them to the public release v<version>.
