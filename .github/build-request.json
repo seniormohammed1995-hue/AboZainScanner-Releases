@@ -1,6 +1,7 @@
 {
-  "source_ref": "fb39fdc169604887dca841fffa6839ee09848c45",
-  "version": "1.12.0",
+  "source_ref": "38326580af3bb79c4060abfdbdda64289bf556e7",
+  "version": "1.12.1",
   "publish": false,
-  "attempt": 2
+  "draft_tag": "test-1.12.1",
+  "attempt": 1
 }
