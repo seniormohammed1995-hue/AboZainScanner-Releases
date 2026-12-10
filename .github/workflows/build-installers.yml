@@ -8,9 +8,15 @@
 #   version    : must match openscan/__init__.py at that ref
 #   publish    : false -> files go to a DRAFT release "build-<version>" (invisible to users)
 #                true  -> also attached to the public release v<version> (needs the owner's OK)
+#   draft_tag  : optional, e.g. "test-lgpl": a test build goes to the draft "build-<draft_tag>"
+#                and never touches the real build-<version> draft
 #
-# Builds: Windows 32-bit, Windows 7, Microsoft Store .msix, macOS arm64 + intel.
-# (Windows 64-bit is built on the laptop.) numpy is held below 2.4 for older CPUs.
+# Builds, ALL with Nuitka (app code compiled to machine code; the smoke tests check it):
+# Windows 64-bit, Windows 32-bit (Python 3.10 + PySide2: Qt 6 has no 32-bit), Windows 7
+# (Python 3.8 + PySide2), Microsoft Store .msix, macOS arm64 + intel.
+# Libraries come ONLY from the source's locks/*.txt (exact versions + SHA-256), so the
+# source_ref must be a version that has locks/ (the PySide6 / pikepdf move or later).
+# numpy is held below 2.4 for older CPUs.
 name: build-installers
 
 on:
@@ -23,7 +29,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: build-installers
+  # per branch: a push on another branch (other work) must not cancel this build
+  group: build-installers-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -36,6 +43,7 @@ jobs:
       ref: ${{ steps.r.outputs.ref }}
       version: ${{ steps.r.outputs.version }}
       publish: ${{ steps.r.outputs.publish }}
+      tag: ${{ steps.r.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - id: r
@@ -43,6 +51,7 @@ jobs:
           echo "ref=$(jq -r .source_ref .github/build-request.json)" >> "$GITHUB_OUTPUT"
           echo "version=$(jq -r .version .github/build-request.json)" >> "$GITHUB_OUTPUT"
           echo "publish=$(jq -r .publish .github/build-request.json)" >> "$GITHUB_OUTPUT"
+          echo "tag=build-$(jq -r '.draft_tag // .version' .github/build-request.json)" >> "$GITHUB_OUTPUT"
           cat .github/build-request.json
       - name: Source token works and version matches
         uses: actions/checkout@v4
@@ -84,18 +93,23 @@ jobs:
           python -m pip install --upgrade pip
           PLAT=macosx_13_0_$([ "${{ matrix.arch }}" = arm64 ] && echo arm64 || echo x86_64)
           python -m pip download -d wheels --only-binary=:all: --platform "$PLAT" --python-version 3.12 \
-            -r requirements.txt -c .github/mac-constraints.txt pyinstaller
-          python -m pip install --no-index --find-links wheels -r requirements.txt -c .github/mac-constraints.txt pyinstaller
+            --require-hashes -r locks/mac-${{ matrix.arch }}.txt
+          python -m pip install --no-index --find-links wheels --require-hashes -r locks/mac-${{ matrix.arch }}.txt
+          python -m pip install --require-hashes -r locks/nuitka.txt   # the C compiler is Xcode's clang
           python -m pip list
       - name: Unit tests
-        run: python tests/test_core.py
-      - name: Build .app + .dmg
+        run: |
+          python tests/test_core.py
+          python -m pytest -q tests/test_pdf_engine.py tests/test_pdf_workspace.py
+      - name: Build .app + .dmg (Nuitka)
         run: python build_exe.py mac
       - name: Smoke test the built app (+ Arabic OCR through Apple Vision)
         run: |
           APP="dist/ZainScanner.app/Contents/MacOS/ZainScanner"
           QT_QPA_PLATFORM=offscreen "$APP" --selftest
-          QT_QPA_PLATFORM=offscreen python -c "import sys; sys.path.insert(0,'tests'); from PyQt5.QtWidgets import QApplication; a=QApplication([]); import cv2, test_ocr; cv2.imwrite('ocr_in.png', test_ocr.render_arabic())"
+          if find "dist/ZainScanner.app" \( -name "*.py" -o -name "*.pyc" \) | grep -E "openscan|main\.py"; then
+            echo "::error::app source files were shipped"; exit 1; fi
+          QT_QPA_PLATFORM=offscreen python -c "import sys; sys.path[:0]=['.','tests']; from openscan.qt.QtWidgets import QApplication; a=QApplication([]); import cv2, test_ocr; cv2.imwrite('ocr_in.png', test_ocr.render_arabic())"
           "$APP" --ocr ocr_in.png ocr_out.txt ar-SA || true
           grep -q "مصر العربية" ocr_out.txt && echo "Arabic OCR OK"
       - uses: actions/upload-artifact@v4
@@ -119,22 +133,24 @@ jobs:
         shell: pwsh
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.10"   # PySide2 (Qt 5.15): Qt 6 has no 32-bit Windows build
           architecture: x86
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --only-binary=:all: -r requirements.txt pyinstaller
-          python -m pip install nuitka
+          python -m pip install --require-hashes --only-binary=:all: -r locks/win32.txt
+          python -m pip install --require-hashes -r locks/nuitka.txt
           python -m pip show numpy
       - name: Inno Setup
         shell: pwsh
         run: |
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
       - name: Unit tests
-        run: python tests/test_core.py
+        run: |
+          python tests/test_core.py
+          python -m pytest -q tests/test_pdf_engine.py tests/test_pdf_workspace.py
       - name: Build installer (Nuitka)
-        run: python build_exe.py setup --nuitka
+        run: python build_exe.py setup
       - name: Smoke test the built app
         shell: pwsh
         run: |
@@ -149,6 +165,56 @@ jobs:
         with:
           name: win32
           path: dist/ZainScanner-Setup-*-32bit.exe
+          if-no-files-found: error
+          retention-days: 3
+
+  # Windows 64-bit (the main download): same build as the laptop's, here for free.
+  win64:
+    needs: request
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: ${{ needs.request.outputs.ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+      - run: Set-Content -Path numpy-constraint.txt -Value "numpy<2.4" -Encoding ascii
+        shell: pwsh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --require-hashes --only-binary=:all: -r locks/win64.txt
+          python -m pip install --require-hashes -r locks/nuitka.txt
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+      - name: Unit tests
+        run: |
+          python tests/test_core.py
+          python tests/test_licensing.py
+          python -m pytest -q tests/test_pdf_engine.py tests/test_pdf_workspace.py tests/test_i18n.py
+      - name: Build installer (Nuitka)
+        run: python build_exe.py setup
+      - name: Smoke test the built app
+        shell: pwsh
+        run: |
+          $exe = "dist\AboZainScanner\AboZainScanner.exe"
+          $log = "$env:LOCALAPPDATA\AboZain Scanner\logs\operations.log"
+          $p = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content $log -Tail 3
+          if ($p.ExitCode -ne 0) { exit 1 }
+          if (-not (Select-String -Path $log -Pattern "build=nuitka" -Quiet)) { Write-Error "the exe is not a Nuitka build"; exit 1 }
+          $own = Get-ChildItem -Recurse "dist\AboZainScanner" -Include *.py,*.pyc | Where-Object { $_.FullName -match "openscan|main\.py" }
+          if ($own) { $own | ForEach-Object { $_.FullName }; Write-Error "app source files were shipped"; exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: win64
+          path: dist/ZainScanner-Setup-*.exe
           if-no-files-found: error
           retention-days: 3
 
@@ -171,7 +237,8 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --only-binary=:all: -r requirements-win7.txt
+          python -m pip install --require-hashes --only-binary=:all: -r locks/win7.txt
+          python -m pip install --require-hashes -r locks/nuitka.txt
           python -m pip list
       - name: Inno Setup
         shell: pwsh
@@ -183,13 +250,18 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           python tests/test_messages.py
           if ($LASTEXITCODE) { exit 1 }
-      - name: Build installer
+          python -m pytest -q tests/test_pdf_engine.py tests/test_pdf_workspace.py
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Build installer (Nuitka)
         run: python build_exe.py setup
       - name: Smoke test the built app
         shell: pwsh
         run: |
           $p = Start-Process -FilePath "dist\win7\AboZainScanner\AboZainScanner.exe" -ArgumentList "--selftest" -Wait -PassThru
+          Get-Content "$env:LOCALAPPDATA\AboZain Scanner\logs\operations.log" -Tail 3 -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { exit 1 }
+          if (-not (Select-String -Path "$env:LOCALAPPDATA\AboZain Scanner\logs\operations.log" -Pattern "build=nuitka" -Quiet)) {
+            Write-Error "the exe is not a Nuitka build"; exit 1 }
       - name: Windows 7 compatibility check (imports of every bundled DLL + the setup)
         run: |
           python tools/win7_check.py dist/win7/AboZainScanner
@@ -223,10 +295,10 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          python -m pip install --only-binary=:all: -r requirements.txt pyinstaller
-          python -m pip install nuitka
+          python -m pip install --require-hashes --only-binary=:all: -r locks/win64.txt
+          python -m pip install --require-hashes -r locks/nuitka.txt
       - name: Build app + Store package (Nuitka)
-        run: python build_exe.py msix --nuitka
+        run: python build_exe.py msix
       - name: Install a test-signed copy and run it packaged
         shell: pwsh
         run: |
@@ -256,7 +328,7 @@ jobs:
   # Files -> DRAFT release "build-<version>" (users and the in-app updater can't see drafts).
   # publish=true additionally attaches them to the public release v<version>.
   stage:
-    needs: [request, mac, win32, win7, store]
+    needs: [request, mac, win64, win32, win7, store]
     if: ${{ !cancelled() && needs.request.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -272,20 +344,20 @@ jobs:
       - name: Legacy-name copies (apps before the rename look for AboZainScanner-*)
         run: |
           cd out
-          for f in ZainScanner-Setup-*-32bit.exe ZainScanner-*-mac-*.dmg; do
+          for f in ZainScanner-Setup-*.exe ZainScanner-*-mac-*.dmg; do
             [ -f "$f" ] && cp "$f" "Abo$f"
           done
           ls -la
           sha256sum * | tee SHA256SUMS.txt
-      - name: Draft release build-${{ env.VER }}
+      - name: Draft release ${{ needs.request.outputs.tag }}
         run: |
-          TAG="build-$VER"
+          TAG="${{ needs.request.outputs.tag }}"
           gh release delete "$TAG" -R "$GITHUB_REPOSITORY" -y 2>/dev/null || true
           gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
             --title "Build $VER (draft, not for users)" \
             --notes "Run ${{ github.run_id }}, source ${{ needs.request.outputs.ref }}. Not published."
       - name: Attach to the public release v${{ env.VER }}
-        if: ${{ needs.request.outputs.publish == 'true' }}
+        if: ${{ needs.request.outputs.publish == 'true' && needs.request.outputs.tag == format('build-{0}', env.VER) }}
         run: |
           cd out
           gh release upload "v$VER" $(ls *.exe *.dmg) -R "$GITHUB_REPOSITORY" --clobber
