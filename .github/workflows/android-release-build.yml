@@ -1,0 +1,63 @@
+# Builds the UNSIGNED release bundle (AAB) of the ZainScanner Android app for Google Play,
+# here in the PUBLIC repo (free Actions minutes), from the PRIVATE source repo.
+# The AAB goes to a DRAFT release "android-aab-<run>" (invisible to the public).
+# It is signed with the upload key OFF GitHub, then uploaded to Play Console by hand.
+name: android-release-build
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/android-release-request.json", ".github/workflows/android-release-build.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release-build
+  cancel-in-progress: true
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: echo "ref=$(jq -r .source_ref .github/android-release-request.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: ${{ steps.r.outputs.ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: src
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: R8 keep rules for JNI libraries (OpenCV) if the source doesn't have them yet
+        working-directory: src/android
+        run: |
+          grep -q 'org.opencv' app/proguard-rules.pro || printf '\n-keep class org.opencv.** { *; }\n-dontwarn org.opencv.**\n' >> app/proguard-rules.pro
+          cat app/proguard-rules.pro
+      - name: Unit tests
+        working-directory: src/android
+        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Build release bundle (unsigned) + mapping
+        working-directory: src/android
+        run: ./gradlew --no-daemon bundleRelease
+      - name: Draft release with the AAB
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(git -C src rev-parse --short HEAD)
+          VER=$(grep -m1 'versionName' src/android/app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
+          CODE=$(grep -m1 'versionCode' src/android/app/build.gradle.kts | grep -oE '[0-9]+')
+          cp src/android/app/build/outputs/bundle/release/app-release.aab "ZainScanner-$VER-$CODE-$SHA-unsigned.aab"
+          M=src/android/app/build/outputs/mapping/release/mapping.txt
+          [ -f "$M" ] && cp "$M" "mapping-$VER-$CODE-$SHA.txt"
+          rm -rf src
+          gh release create "android-aab-${{ github.run_number }}" --draft --repo "${{ github.repository }}" \
+            --title "Android AAB $VER ($CODE) $SHA (run ${{ github.run_number }})" --notes "Unsigned Play bundle, not for distribution." \
+            ZainScanner-*.aab mapping-*.txt
