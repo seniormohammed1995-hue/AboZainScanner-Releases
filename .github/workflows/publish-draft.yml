@@ -47,3 +47,16 @@ jobs:
           fi
           gh release view "v$VER" -R "$R" --json isDraft,assets --jq '"draft=\(.isDraft)", .assets[].name'
           [ "$(gh api repos/$R/releases/latest --jq .tag_name)" = "v$VER" ] && echo "v$VER is Latest"
+      # Optional "hide": ["v1.11.0", ...] in publish-request.json -> those releases go back to
+      # DRAFT once the new one is Latest: nobody can download them any more (the in-app updater
+      # only reads the Latest release), but their files are kept and can be published again.
+      - name: Hide older versions
+        run: |
+          set -e
+          VER=$(jq -r .version .github/publish-request.json)
+          [ "$(gh api repos/$R/releases/latest --jq .tag_name)" = "v$VER" ] || { echo "::error::v$VER is not Latest, nothing hidden"; exit 1; }
+          for T in $(jq -r '.hide // [] | .[]' .github/publish-request.json); do
+            [ "$T" = "v$VER" ] && continue
+            gh release edit "$T" -R "$R" --draft=true && echo "hidden $T"
+          done
+          gh api "repos/$R/releases?per_page=100" --jq '.[] | select(.draft|not) | "public: \(.tag_name)"'
