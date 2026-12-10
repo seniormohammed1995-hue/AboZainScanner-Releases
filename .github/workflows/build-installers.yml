@@ -166,16 +166,41 @@ jobs:
         with:
           environmentVariableName: SDE_PATH
           sdeVersion: 9.58.0
-      - name: Run on an emulated old CPU (Core 2 class; report only)
+      # The whole app under the emulator can run out of 32-bit address space ("Pin is out of
+      # memory"), so the blocking check runs the same locked numpy / OpenCV / Qt wheels the app
+      # bundles (the 1.11.0 crash was numpy code reached through cv2) in the build's Python.
+      - name: Libraries on an emulated old CPU (Core 2 class; report only)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          $env:QT_QPA_PLATFORM = "offscreen"
+          Set-Content -Path oldcpu.py -Encoding utf8 -Value @'
+          import numpy as np, cv2
+          np.finfo(np.float32); np.finfo(np.float64)
+          a = (np.random.rand(600, 800) * 255).astype(np.uint8)
+          b = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_GRAY2BGR), (5, 5), 0)
+          g = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY).astype(np.float32)
+          m = cv2.getPerspectiveTransform(np.float32([[0,0],[799,0],[799,599],[0,599]]), np.float32([[5,5],[790,3],[795,590],[2,596]]))
+          cv2.warpPerspective(b, m, (800, 600)); cv2.adaptiveThreshold(a, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 10)
+          np.linalg.inv(m); g.mean(); np.sort(g.ravel()); np.fft.fft2(g[:64, :64])
+          from PySide2.QtGui import QGuiApplication, QImage, QPainter
+          app = QGuiApplication([]); img = QImage(400, 300, QImage.Format_ARGB32); img.fill(0)
+          p = QPainter(img); p.drawText(20, 40, "ZainScanner"); p.end()
+          print("old-cpu libs ok", np.__version__, cv2.__version__)
+          '@
+          & $sde -mrm -- python oldcpu.py 2>&1 | Out-Host
+          $code = $LASTEXITCODE
+          Write-Host "::warning::win32 libraries on emulated Core 2: exit $code"
+          if ($code -ne 0) { exit 1 }
+      - name: Whole app on an emulated old CPU (report only)
         continue-on-error: true
         shell: pwsh
         run: |
           $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
           $env:QT_QPA_PLATFORM = "offscreen"
           & $sde -mrm -- dist\x86\AboZainScanner\AboZainScanner.exe --selftest 2>&1 | Out-Host
-          $code = $LASTEXITCODE
-          Write-Host "::warning::win32 selftest on emulated Core 2: exit $code"
-          if ($code -ne 0) { exit 1 }
+          Write-Host "::warning::win32 app selftest on emulated Core 2: exit $LASTEXITCODE"
       - uses: actions/upload-artifact@v4
         with:
           name: win32
@@ -281,15 +306,40 @@ jobs:
         with:
           environmentVariableName: SDE_PATH
           sdeVersion: 9.58.0
-      - name: Run on an emulated old CPU (Core 2 / Pentium E5xxx class, no SSE4 / AVX)
+      # The whole app under the emulator can run out of 32-bit address space ("Pin is out of
+      # memory"), so the blocking check runs the same locked numpy / OpenCV / Qt wheels the app
+      # bundles (the 1.11.0 crash was numpy code reached through cv2) in the build's Python.
+      - name: Libraries on an emulated old CPU (Core 2 / Pentium E5xxx class, no SSE4 / AVX)
+        shell: pwsh
+        run: |
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          $env:QT_QPA_PLATFORM = "offscreen"
+          Set-Content -Path oldcpu.py -Encoding utf8 -Value @'
+          import numpy as np, cv2
+          np.finfo(np.float32); np.finfo(np.float64)
+          a = (np.random.rand(600, 800) * 255).astype(np.uint8)
+          b = cv2.GaussianBlur(cv2.cvtColor(a, cv2.COLOR_GRAY2BGR), (5, 5), 0)
+          g = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY).astype(np.float32)
+          m = cv2.getPerspectiveTransform(np.float32([[0,0],[799,0],[799,599],[0,599]]), np.float32([[5,5],[790,3],[795,590],[2,596]]))
+          cv2.warpPerspective(b, m, (800, 600)); cv2.adaptiveThreshold(a, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 10)
+          np.linalg.inv(m); g.mean(); np.sort(g.ravel()); np.fft.fft2(g[:64, :64])
+          from PySide2.QtGui import QGuiApplication, QImage, QPainter
+          app = QGuiApplication([]); img = QImage(400, 300, QImage.Format_ARGB32); img.fill(0)
+          p = QPainter(img); p.drawText(20, 40, "ZainScanner"); p.end()
+          print("old-cpu libs ok", np.__version__, cv2.__version__)
+          '@
+          & $sde -mrm -- python oldcpu.py 2>&1 | Out-Host
+          $code = $LASTEXITCODE
+          Write-Host "::warning::win7 libraries on emulated Core 2: exit $code"
+          if ($code -ne 0) { exit 1 }
+      - name: Whole app on an emulated old CPU (report only)
+        continue-on-error: true
         shell: pwsh
         run: |
           $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
           $env:QT_QPA_PLATFORM = "offscreen"
           & $sde -mrm -- dist\win7\AboZainScanner\AboZainScanner.exe --selftest 2>&1 | Out-Host
-          $code = $LASTEXITCODE
-          Write-Host "::warning::win7 selftest on emulated Core 2: exit $code"
-          if ($code -ne 0) { exit 1 }
+          Write-Host "::warning::win7 app selftest on emulated Core 2: exit $LASTEXITCODE"
       - name: Windows 7 compatibility check (imports of every bundled DLL + the setup)
         run: |
           python tools/win7_check.py dist/win7/AboZainScanner
