@@ -22,7 +22,7 @@ window.SITE_CONFIG = {
   msStore: "",
 
   // تحميلات النسخ القديمة اللي اتشالت من الموقع (1.11.0 وأقدم)، بتتضاف لعداد التحميلات
-  pastDownloads: 0,
+  pastDownloads: 4818,
 
   // كود عدّاد الزيارات من goatcounter.com (الجزء اللي قبل .goatcounter.com)
   // فاضي = العداد مقفول
