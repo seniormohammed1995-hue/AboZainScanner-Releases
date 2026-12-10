@@ -44,6 +44,8 @@ jobs:
       version: ${{ steps.r.outputs.version }}
       publish: ${{ steps.r.outputs.publish }}
       tag: ${{ steps.r.outputs.tag }}
+      merge: ${{ steps.r.outputs.merge }}
+      only: ${{ steps.r.outputs.only }}
     steps:
       - uses: actions/checkout@v4
       - id: r
@@ -52,6 +54,9 @@ jobs:
           echo "version=$(jq -r .version .github/build-request.json)" >> "$GITHUB_OUTPUT"
           echo "publish=$(jq -r .publish .github/build-request.json)" >> "$GITHUB_OUTPUT"
           echo "tag=build-$(jq -r '.draft_tag // .version' .github/build-request.json)" >> "$GITHUB_OUTPUT"
+          # test builds only: extra source branches merged on top of source_ref, and one target
+          echo "merge=$(jq -r '(.merge_refs // []) | join(" ")' .github/build-request.json)" >> "$GITHUB_OUTPUT"
+          echo "only=$(jq -r '.only // ""' .github/build-request.json)" >> "$GITHUB_OUTPUT"
           cat .github/build-request.json
       - name: Source token works and version matches
         uses: actions/checkout@v4
@@ -68,6 +73,7 @@ jobs:
 
   mac:
     needs: request
+    if: ${{ needs.request.outputs.only == '' || needs.request.outputs.only == 'mac' }}
     strategy:
       fail-fast: false
       matrix:
@@ -121,6 +127,7 @@ jobs:
 
   win32:
     needs: request
+    if: ${{ needs.request.outputs.only == '' || needs.request.outputs.only == 'win32' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -171,6 +178,7 @@ jobs:
   # Windows 64-bit (the main download): same build as the laptop's, here for free.
   win64:
     needs: request
+    if: ${{ needs.request.outputs.only == '' || needs.request.outputs.only == 'win64' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -179,6 +187,22 @@ jobs:
           ref: ${{ needs.request.outputs.ref }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           persist-credentials: false
+          fetch-depth: 0
+      - name: Merge extra source branches (test build only)
+        if: ${{ needs.request.outputs.merge != '' }}
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.SOURCE_REPO_TOKEN }}
+          REFS: ${{ needs.request.outputs.merge }}
+        run: |
+          git config user.name "test-build"
+          git config user.email "test-build@localhost"
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          for r in $REFS; do
+            git -c http.extraheader="$AUTH" fetch --no-tags https://github.com/seniormohammed1995-hue/AboZainSCANNER "$r"
+            git merge --no-edit FETCH_HEAD
+          done
+          git log --oneline -5
       - run: Set-Content -Path numpy-constraint.txt -Value "numpy<2.4" -Encoding ascii
         shell: pwsh
       - uses: actions/setup-python@v5
@@ -198,6 +222,8 @@ jobs:
           python tests/test_core.py
           python tests/test_licensing.py
           python -m pytest -q tests/test_pdf_engine.py tests/test_pdf_workspace.py tests/test_i18n.py
+          if (Test-Path tests/test_printing.py) { python -m pytest -q tests/test_printing.py }
+          if (Test-Path tests/test_page_edit.py) { python -m pytest -q tests/test_page_edit.py }
       - name: Build installer (Nuitka)
         run: python build_exe.py setup
       - name: Smoke test the built app
@@ -220,6 +246,7 @@ jobs:
 
   win7:
     needs: request
+    if: ${{ needs.request.outputs.only == '' || needs.request.outputs.only == 'win7' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -279,6 +306,7 @@ jobs:
 
   store:
     needs: request
+    if: ${{ needs.request.outputs.only == '' || needs.request.outputs.only == 'store' }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

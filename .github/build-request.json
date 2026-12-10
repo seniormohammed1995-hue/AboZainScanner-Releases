@@ -1,7 +1,11 @@
 {
-  "source_ref": "0df4c43e0d6b26cc1620f26e32ffd98ac41fd10a",
+  "source_ref": "f04840326affa165f601a7707c31f1c1acbc0b0c",
   "version": "1.11.0",
   "publish": false,
-  "attempt": 1,
-  "draft_tag": "test-print"
+  "attempt": 2,
+  "draft_tag": "test-print-editor",
+  "merge_refs": [
+    "claude/project-thread-vog436"
+  ],
+  "only": "win64"
 }
