@@ -16,7 +16,8 @@
 # (Python 3.8 + PySide2), Microsoft Store .msix, macOS arm64 + intel.
 # Libraries come ONLY from the source's locks/*.txt (exact versions + SHA-256), so the
 # source_ref must be a version that has locks/ (the PySide6 / pikepdf move or later).
-# numpy is held below 2.4 for older CPUs.
+# numpy is held below 2.4 for older CPUs; the Win7 build must also start on an emulated
+# Core 2 (Intel SDE), the 32-bit build is tried there too (report only).
 name: build-installers
 
 on:
@@ -161,6 +162,20 @@ jobs:
             Write-Error "the exe is not a Nuitka build"; exit 1 }
           $own = Get-ChildItem -Recurse "dist\x86\AboZainScanner" -Include *.py,*.pyc | Where-Object { $_.FullName -match "openscan|main\.py" }
           if ($own) { Write-Error "app source files were shipped"; exit 1 }
+      - uses: petarpetrovt/setup-sde@v6.0
+        with:
+          environmentVariableName: SDE_PATH
+          sdeVersion: 9.58.0
+      - name: Run on an emulated old CPU (Core 2 class; report only)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & $sde -mrm -- dist\x86\AboZainScanner\AboZainScanner.exe --selftest 2>&1 | Out-Host
+          $code = $LASTEXITCODE
+          Write-Host "::warning::win32 selftest on emulated Core 2: exit $code"
+          if ($code -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: win32
@@ -262,6 +277,19 @@ jobs:
           if ($p.ExitCode -ne 0) { exit 1 }
           if (-not (Select-String -Path "$env:LOCALAPPDATA\AboZain Scanner\logs\operations.log" -Pattern "build=nuitka" -Quiet)) {
             Write-Error "the exe is not a Nuitka build"; exit 1 }
+      - uses: petarpetrovt/setup-sde@v6.0
+        with:
+          environmentVariableName: SDE_PATH
+          sdeVersion: 9.58.0
+      - name: Run on an emulated old CPU (Core 2 / Pentium E5xxx class, no SSE4 / AVX)
+        shell: pwsh
+        run: |
+          $sde = (Get-ChildItem -Recurse $env:SDE_PATH -Filter sde.exe | Select-Object -First 1).FullName
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & $sde -mrm -- dist\win7\AboZainScanner\AboZainScanner.exe --selftest 2>&1 | Out-Host
+          $code = $LASTEXITCODE
+          Write-Host "::warning::win7 selftest on emulated Core 2: exit $code"
+          if ($code -ne 0) { exit 1 }
       - name: Windows 7 compatibility check (imports of every bundled DLL + the setup)
         run: |
           python tools/win7_check.py dist/win7/AboZainScanner
