@@ -9,6 +9,26 @@
   },
   "messages": [
     {
+      "id": "android-beta-1",
+      "enabled": true,
+      "trigger": "launch",
+      "icon": "sparkles",
+      "title": "جرّب زين سكانر على موبايلك",
+      "title_en": "Try ZainScanner on your phone first",
+      "text": "نسخة الأندرويد جاهزة للتجربة. سجّل بإيميل Gmail وخُد 3 شهور Pro مجانًا لما تنزل.",
+      "text_en": "The Android version is ready for testing. Sign up with Gmail and get 3 months of Pro free when it launches.",
+      "button": {
+        "label": "سجّلني كمجرّب",
+        "label_en": "Join the test",
+        "action": "url",
+        "url": "https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/android.html?utm_source=app&utm_campaign=android_beta_toast"
+      },
+      "start": "2026-12-10",
+      "max_shows": 3,
+      "priority": 6,
+      "seconds": 8
+    },
+    {
       "id": "tutorial-scan-1",
       "enabled": true,
       "trigger": "launch",
@@ -28,7 +48,7 @@
     },
     {
       "id": "android-waitlist-1",
-      "enabled": true,
+      "enabled": false,
       "trigger": "launch",
       "icon": "sparkles",
       "title": "البرنامج جاي على الموبايل",
