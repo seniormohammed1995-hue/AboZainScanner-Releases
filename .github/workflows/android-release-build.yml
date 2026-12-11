@@ -27,6 +27,8 @@ jobs:
           echo "ref=$(jq -r .source_ref .github/android-release-request.json)" >> "$GITHUB_OUTPUT"
           # "closed" or "production" (required; the Gradle tester-cutoff guard refuses anything else)
           echo "track=$(jq -r '.track // ""' .github/android-release-request.json)" >> "$GITHUB_OUTPUT"
+          # production only: "live" (Pro on sale) or "off" (free release before Pro)
+          echo "billing=$(jq -r '.billing // ""' .github/android-release-request.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           repository: seniormohammed1995-hue/AboZainSCANNER
@@ -49,7 +51,7 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest
       - name: Build release bundle (unsigned) + mapping
         working-directory: src/android
-        run: ./gradlew --no-daemon bundleRelease -Pzs.track=${{ steps.r.outputs.track }}
+        run: ./gradlew --no-daemon bundleRelease -Pzs.track=${{ steps.r.outputs.track }} -Pzs.billing=${{ steps.r.outputs.billing }}
       - name: Draft release with the AAB
         env:
           GH_TOKEN: ${{ github.token }}
