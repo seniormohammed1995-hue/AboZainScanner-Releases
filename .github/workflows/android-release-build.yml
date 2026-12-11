@@ -57,6 +57,8 @@ jobs:
           SHA=$(git -C src rev-parse --short HEAD)
           VER=$(grep -m1 'versionName' src/android/app/build.gradle.kts | sed -E 's/.*"(.*)".*/\1/')
           CODE=$(grep -m1 'versionCode' src/android/app/build.gradle.kts | grep -oE '[0-9]+')
+          # closed-test bundles carry "-closed" in the name (and in versionName): never upload those to Production
+          [ "${{ steps.r.outputs.track }}" = "closed" ] && VER="$VER-closed"
           cp src/android/app/build/outputs/bundle/release/app-release.aab "ZainScanner-$VER-$CODE-$SHA-unsigned.aab"
           M=src/android/app/build/outputs/mapping/release/mapping.txt
           [ -f "$M" ] && cp "$M" "mapping-$VER-$CODE-$SHA.txt"
