@@ -1,4 +1,4 @@
-﻿﻿# زين سكانر تجريبي - تحديث (v2: بيسأل قبل التحميل، بيكمّل التحميل لو اتقطع، وبينزّل الفرق بس لو ينفع)
+﻿# ZainScanner Test updater v2: asks before downloading, resumes cut downloads, downloads only the changed files when it can.
 # Installs the newest PRIVATE test build (draft release test-<n> in AboZainScanner-Releases).
 # NEVER touches the official ZainScanner (different AppId, folder and exe).
 # Needs: gh CLI signed in as the repo owner (drafts are only visible to him) + curl.exe (Windows 10/11).
