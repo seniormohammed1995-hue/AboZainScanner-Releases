@@ -51,7 +51,7 @@ jobs:
         run: ./gradlew --no-daemon testDebugUnitTest
       - name: Build release bundle (unsigned) + mapping
         working-directory: src/android
-        run: ./gradlew --no-daemon bundleRelease -Pzs.track=${{ steps.r.outputs.track }} -Pzs.billing=${{ steps.r.outputs.billing }}
+        run: ./gradlew --no-daemon bundleRelease -Pzs.track=${{ steps.r.outputs.track }} -Pzs.billing=${{ steps.r.outputs.billing }} -Pzs.unsigned=true
       - name: Draft release with the AAB
         env:
           GH_TOKEN: ${{ github.token }}
