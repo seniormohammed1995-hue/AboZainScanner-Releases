@@ -36,28 +36,38 @@ function Get-Asset($asset) {
     & curl.exe -L --fail -C - --retry 3 -H "Authorization: Bearer $tok" -H "Accept: application/octet-stream" `
       -o $dest "https://api.github.com/repos/$Repo/releases/assets/$($asset.id)"
     if ((Test-Path $dest) -and (Get-Item $dest).Length -eq $asset.size) { return $dest }
-    Write-Host "النت فصل، بكمّل من مكان ما وقف ($try)..." -ForegroundColor Yellow
+    Write-Host "Connection dropped, resuming ($try)..." -ForegroundColor Yellow
     Start-Sleep -Seconds 3
   }
   throw "التحميل ما خلصش. دوس الاختصار تاني وهيكمّل من مكان ما وقف."
 }
 
+# questions and errors in a normal Windows box (Arabic shows right-to-left there; the console shows it reversed)
+Add-Type -AssemblyName System.Windows.Forms
+$Rtl = [System.Windows.Forms.MessageBoxOptions]::RtlReading -bor [System.Windows.Forms.MessageBoxOptions]::RightAlign
 function Ask($text) {
-  $a = Read-Host "$text  (y = أيوه / n = لأ)"
-  return ($a -match '^(y|yes|ا|اه|أيوه|ايوه|نعم)$')
+  $r = [System.Windows.Forms.MessageBox]::Show($text, "زين سكانر تجريبي - تحديث",
+         [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question,
+         [System.Windows.Forms.MessageBoxDefaultButton]::Button1, $Rtl)
+  return ($r -eq [System.Windows.Forms.DialogResult]::Yes)
+}
+function Show-Error($text) {
+  [System.Windows.Forms.MessageBox]::Show($text, "زين سكانر تجريبي - تحديث",
+    [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Warning,
+    [System.Windows.Forms.MessageBoxDefaultButton]::Button1, $Rtl) | Out-Null
 }
 
 function Install-Full($asset, $installed) {
   $setup = Get-Asset $asset
   Get-Process ZainScannerTest -ErrorAction SilentlyContinue | Stop-Process -Force
   if ($installed) {
-    Write-Host "بشيل النسخة التجريبية القديمة..." -ForegroundColor Cyan
+    Write-Host "Removing the old test copy..." -ForegroundColor Cyan
     $un = ($installed.UninstallString -replace '"', '')
     if ($un -notlike "*ZainScanner Test*") { throw "مسار الإزالة مش للنسخة التجريبية: $un" }
     Start-Process -FilePath $un -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait
     Start-Sleep -Seconds 2
   }
-  Write-Host "بسطّب الجديدة..." -ForegroundColor Cyan
+  Write-Host "Installing the new one..." -ForegroundColor Cyan
   $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER" -Wait -PassThru
   if ($p.ExitCode -ne 0) { throw "التسطيب رجّع خطأ $($p.ExitCode)" }
 }
@@ -93,7 +103,7 @@ function Install-Patch($patchAsset, $listAsset, $installDir) {
         Copy-Item -Force -LiteralPath $_.FullName -Destination $to
       }
     }
-    Write-Host "براجع الملفات..." -ForegroundColor Cyan
+    Write-Host "Checking files..." -ForegroundColor Cyan
     return (Test-Files $list $installDir)
   } finally {
     Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
@@ -104,19 +114,19 @@ try {
   New-Item -ItemType Directory -Force $Home2 | Out-Null
   if (-not (Test-Path $State) -and (Test-Path $OldState)) { Copy-Item $OldState $State }
 
-  Write-Host "بدور على آخر نسخة تجريبية..." -ForegroundColor Cyan
+  Write-Host "Looking for the newest test build..." -ForegroundColor Cyan
   $rels = gh api "repos/$Repo/releases?per_page=50" | ConvertFrom-Json
   $rel = $rels | Where-Object { $_.draft -and $_.tag_name -like "test-*" -and
                                 ($_.assets | Where-Object { $_.name -like "ZainScannerTest-Setup-*.exe" }) } |
          Sort-Object { [datetime]$_.created_at } -Descending | Select-Object -First 1
   if (-not $rel) { throw "مفيش نسخة تجريبية للويندوز على GitHub لسه." }
   $setupAsset = $rel.assets | Where-Object { $_.name -like "ZainScannerTest-Setup-*.exe" } | Select-Object -First 1
-  Write-Host ("آخر نسخة: {0}  ({1})" -f $setupAsset.name, $rel.tag_name)
+  Write-Host ("Newest: {0}  ({1})" -f $setupAsset.name, $rel.tag_name)
 
   $installed = Find-TestInstall
   $last = if (Test-Path $State) { (Get-Content $State -Raw).Trim() } else { "" }
   if ($installed -and $last -eq $setupAsset.name -and -not $Force) {
-    Write-Host "دي نفس النسخة المتسطبة عندك. مفيش تحميل، بفتحها." -ForegroundColor Green
+    Write-Host "Already installed. Nothing to download, opening it." -ForegroundColor Green
   } else {
     # small patch from the installed build, when CI made one
     $patch = $null; $listAsset = $null
@@ -132,12 +142,12 @@ try {
       if (-not $fromList -or -not (Test-Files (Get-Asset $fromList) $installed.InstallLocation)) { $patch = $null }
     }
     if ($patch -and $listAsset -and $installed.InstallLocation) {
-      if (-not (Ask ("تحديث صغير: {0} ميجا بس (بدل {1} ميجا). أحمّل؟" -f (MB $patch.size), (MB $setupAsset.size)))) { throw "تمام، مفيش تحميل." }
+      if (-not (Ask ("فيه نسخة تجريبية جديدة.`n`nتحديث صغير: {0} ميجا بس (بدل {1} ميجا).`n`nأحمّلها دلوقتي؟" -f (MB $patch.size), (MB $setupAsset.size)))) { throw "CANCELLED" }
       $done = Install-Patch $patch $listAsset $installed.InstallLocation
-      if (-not $done) { Write-Host "التحديث الصغير ما ركبش مظبوط، هنزّل النسخة كاملة." -ForegroundColor Yellow }
+      if (-not $done) { Write-Host "Small update did not fit, switching to the full installer." -ForegroundColor Yellow }
     }
     if (-not $done) {
-      if (-not (Ask ("النسخة كاملة: {0} ميجا. أحمّل؟" -f (MB $setupAsset.size)))) { throw "تمام، مفيش تحميل." }
+      if (-not (Ask ("فيه نسخة تجريبية جديدة.`n`nلازم تتحمّل كاملة: {0} ميجا.`n`nأحمّلها دلوقتي؟" -f (MB $setupAsset.size)))) { throw "CANCELLED" }
       Install-Full $setupAsset $installed
     }
     Set-Content -Path $State -Value $setupAsset.name -Encoding utf8
@@ -149,10 +159,9 @@ try {
   $now = Find-TestInstall
   $exe = if ($now -and $now.InstallLocation) { Join-Path $now.InstallLocation "ZainScannerTest.exe" } else { "" }
   if (-not $exe -or -not (Test-Path $exe)) { $exe = Join-Path $env:LOCALAPPDATA "Programs\ZainScanner Test\ZainScannerTest.exe" }
-  Write-Host "تمام. بفتح زين سكانر التجريبي." -ForegroundColor Green
+  Write-Host "Done. Opening ZainScanner Test." -ForegroundColor Green
   Start-Process $exe
   Start-Sleep -Seconds 2
 } catch {
-  Write-Host ($_.Exception.Message) -ForegroundColor Red
-  Read-Host "دوس Enter للقفل"
+  if ($_.Exception.Message -ne "CANCELLED") { Show-Error ("حصلت مشكلة:`n" + $_.Exception.Message) }
 }
