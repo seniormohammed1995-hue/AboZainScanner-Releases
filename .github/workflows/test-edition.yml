@@ -87,6 +87,18 @@ jobs:
           if (Test-Path openscan\_edition.py) { Write-Error "edition stamp was left in the source"; exit 1 }
           $setup = Get-ChildItem dist\ZainScannerTest-Setup-*.exe | Select-Object -First 1
           Rename-Item $setup.FullName ($setup.BaseName + "-$sha.exe")
+      - name: File list of the build (for small patch updates on the laptop)
+        shell: pwsh
+        run: |
+          $sha = (git rev-parse --short HEAD)
+          $root = (Resolve-Path "dist\ZainScannerTest").Path
+          $files = [ordered]@{}
+          Get-ChildItem -Recurse -File $root | Sort-Object FullName | ForEach-Object {
+            $rel = $_.FullName.Substring($root.Length + 1).Replace("\", "/")
+            $files[$rel] = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
+          }
+          @{ sha = $sha; files = $files } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "dist\ZainScannerTest-files-$sha.json"
+          Write-Host ("{0} files" -f $files.Count)
       - name: Smoke test (must say copy=test, build=nuitka; real app's data untouched)
         shell: pwsh
         run: |
@@ -104,8 +116,16 @@ jobs:
           if (Test-Path "HKCU:\Software\OpenScan\OpenScanDesktop") { Write-Error "test copy wrote the real app's settings"; exit 1 }
       - uses: actions/upload-artifact@v4
         with:
+          name: test-dist
+          path: dist/ZainScannerTest/
+          if-no-files-found: error
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
           name: test-windows
-          path: dist/ZainScannerTest-Setup-*.exe
+          path: |
+            dist/ZainScannerTest-Setup-*.exe
+            dist/ZainScannerTest-files-*.json
           if-no-files-found: error
           retention-days: 3
 
@@ -156,7 +176,35 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: out
+          pattern: test-[wa]*
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        if: ${{ needs.windows.result == 'success' }}
+        with:
+          name: test-dist
+          path: newdist
+      - name: Patch from the previous test build (only the files that changed)
+        if: ${{ needs.windows.result == 'success' }}
+        run: |
+          set -e
+          NEW=$(ls out/ZainScannerTest-files-*.json)
+          PREV_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq '[.[] | select(.draft and (.tag_name|startswith("test-"))) | {c: .created_at, a: [.assets[] | select(.name|test("^ZainScannerTest-files-.*json$"))]} | select(.a|length>0)] | sort_by(.c) | last | .a[0].id // empty')
+          if [ -z "$PREV_ID" ]; then echo "no previous file list: full installer only"; exit 0; fi
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$PREV_ID" > prev.json
+          python3 - "$NEW" prev.json <<'PY'
+          import json, sys, zipfile, os
+          new = json.load(open(sys.argv[1], encoding="utf-8-sig")); old = json.load(open(sys.argv[2], encoding="utf-8-sig"))
+          if new["sha"] == old["sha"]:
+              print("same build as before: no patch"); sys.exit(0)
+          changed = [f for f, h in new["files"].items() if old["files"].get(f) != h]
+          deleted = [f for f in old["files"] if f not in new["files"]]
+          name = f"out/ZainScannerTest-patch-{old['sha']}-to-{new['sha']}.zip"
+          with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              z.writestr("patch.json", json.dumps({"from": old["sha"], "to": new["sha"], "deleted": deleted}))
+              for f in changed:
+                  z.write(os.path.join("newdist", f), "files/" + f)
+          print(f"{len(changed)} changed, {len(deleted)} deleted, patch {os.path.getsize(name)/1e6:.1f} MB")
+          PY
       - name: Draft release test-${{ github.run_number }} (only the owner sees it)
         run: |
           cd out && sha256sum * | tee SHA256SUMS.txt && cd ..
