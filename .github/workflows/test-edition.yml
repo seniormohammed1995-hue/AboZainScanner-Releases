@@ -95,7 +95,7 @@ jobs:
           $files = [ordered]@{}
           Get-ChildItem -Recurse -File $root | Sort-Object FullName | ForEach-Object {
             $rel = $_.FullName.Substring($root.Length + 1).Replace("\", "/")
-            $files[$rel] = (Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLower()
+            $files[$rel] = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower()
           }
           @{ sha = $sha; files = $files } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "dist\ZainScannerTest-files-$sha.json"
           Write-Host ("{0} files" -f $files.Count)
