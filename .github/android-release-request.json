@@ -1,1 +1,1 @@
-{"source_ref":"ac1b2ded7a72836c2b2c6a449c97ed1d295f3594","track":"production","note":"guard check: MUST FAIL (PRODUCTION=false), not for upload"}
+{"source_ref":"482567ad04d55b8b8908dfa94898f29331a6d12e","track":"closed","note":"guard check: closed must pass, not for upload"}
