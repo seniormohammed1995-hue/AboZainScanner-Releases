@@ -7,7 +7,7 @@
 الأعمدة: التاريخ، اليوم، الساعة، رقم الفيديو، المنصة، نوع الفيديو، الجملة الأولى، الكابشن، الهاشتاجات، اللينك، مكان اللينك، ملاحظات.
 - نفس الفيديو بيتنشر على 5 منصات (صف لكل منصة) عشان كل منصة لها لينك بيتعدّ لوحده.
 - 4 فيديوهات في الأسبوع: السبت والاتنين والأربع والخميس، 9 مساءً بتوقيت القاهرة.
-- المرحلة 1 (لحد 31 ديسمبر): مفيش أي دعوة للتحميل. الدعوة نفسها (cta_phase1 في content_bank.json) فاضية لحد ما تختارها.
+- المرحلة 1 (لحد 31 ديسمبر): مفيش أي دعوة للتحميل. الدعوة نفسها في cta_phase1 جوه content_bank.json (حالياً: متابعة). اللينك = واتساب للأسئلة بس.
 - الأفكار من content_bank.json، واللينكات من docs/config.js + wa-sources.json (عن طريق make_links).
 """
 import argparse
@@ -61,8 +61,6 @@ def main():
             tags = (bank["hashtags_base"] + v["tags"] + extra)[:maxtags] if maxtags else []
             cta = bank.get("cta_phase1", "").strip()
             caption = v["caption"] + (f"\n{cta}" if cta else "")
-            if cta and src == "facebook":
-                caption += " (اللينك في أول كومنت)"
             rows.append({
                 "التاريخ": d.isoformat(),
                 "اليوم": ALL_DAYS[d.weekday()],
