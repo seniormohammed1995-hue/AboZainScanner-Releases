@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-ev-prefix="go/">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>زين سكانر | واتساب</title>
+  <meta property="og:title" content="زين سكانر | كلمنا على واتساب">
+  <meta property="og:image" content="https://seniormohammed1995-hue.github.io/AboZainScanner-Releases/assets/og.png">
+  <style>body{font-family:"Segoe UI",Tahoma,system-ui,sans-serif;background:#0F1216;color:#E9ECF1;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:16px}a{display:inline-block;margin-top:14px;background:#25D366;color:#06210f;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 22px}</style>
+  <script src="config.js?v=7"></script>
+  <script src="track.js?v=8"></script>
+</head>
+<body>
+  <div>
+    <p>جاري فتح واتساب…</p>
+    <a id="go" href="start.html">افتح واتساب</a>
+  </div>
+<script>
+// لينك قصير للفيديوهات: wa.html?src=tiktok
+// بيسجّل حدث «go/wa/<المصدر>» في GoatCounter وبعدين يفتح واتساب بالرسالة الخاصة بالمصدر ده.
+(function () {
+  "use strict";
+  var C = window.SITE_CONFIG || {};
+  var q = new URLSearchParams(location.search);
+  var src = (q.get("src") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "") || "direct";
+  var link = document.getElementById("go");
+  var done = false;
+  function go(text) {
+    if (done) return; done = true;
+    if (!C.whatsapp) { location.replace("start.html"); return; }
+    var url = "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(text || C.whatsappMessage || "");
+    link.href = url;
+    if (window.zsTrack) window.zsTrack("wa/" + src, "فتح واتساب من " + src);
+    // GoatCounter بيبعت بـ sendBeacon فالتحويل مش بيضيّع العدّة؛ المهلة دي بس عشان count.js يلحق يحمّل
+    var t = 0;
+    (function wait() {
+      if ((window.goatcounter && window.goatcounter.count) || t++ > 12) setTimeout(function () { location.replace(url); }, 150);
+      else setTimeout(wait, 100);
+    })();
+  }
+  fetch("wa-sources.json").then(function (r) { return r.json(); })
+    .then(function (m) { var e = m[src] || m["default"]; go(e && e.text); })
+    .catch(function () { go(""); });
+  setTimeout(function () { go(""); }, 2500);
+})();
+</script>
+</body>
+</html>
