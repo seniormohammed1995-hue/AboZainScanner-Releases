@@ -41,7 +41,7 @@ def main():
     ap.add_argument("--start", default="2026-12-12")
     ap.add_argument("--days", type=int, default=21)
     ap.add_argument("--phase", type=int, default=0, help="0 = حسب التاريخ (لحد 31 ديسمبر = 1)")
-    ap.add_argument("--out", default=str(HERE / "out" / "content-plan-21d.csv"))
+    ap.add_argument("--out", default=str(HERE / "out" / "content-plan-21d-v2.csv"))
     a = ap.parse_args()
 
     bank = json.loads((HERE / "content_bank.json").read_text(encoding="utf-8"))
@@ -55,7 +55,9 @@ def main():
         phase = a.phase or (1 if d <= PHASE1_END else 2)
         if phase != 1:
             sys.exit(f"{d}: المرحلة 2 لسه مش متحددة (الدعوة للتحميل). عدّل السكريبت لما تقرر.")
-        v = bank["videos"][n % len(bank["videos"])]
+        by_id = {x["id"]: x for x in bank["videos"]}
+        order = bank.get("order") or [x["id"] for x in bank["videos"]]
+        v = by_id[order[n % len(order)]]
         n += 1
         for name, src, where, extra, maxtags, note in PLATFORMS:
             tags = (bank["hashtags_base"] + v["tags"] + extra)[:maxtags] if maxtags else []
@@ -65,7 +67,8 @@ def main():
                 "التاريخ": d.isoformat(),
                 "اليوم": ALL_DAYS[d.weekday()],
                 "الساعة": TIME,
-                "رقم الفيديو": n,
+                "ترتيب النشر": n,
+                "رقم الفكرة": v["id"],
                 "المنصة": name,
                 "نوع الفيديو": v["type"],
                 "الجملة الأولى": v["first_line"],
@@ -74,7 +77,8 @@ def main():
                 "الهاشتاجات": " ".join(tags),
                 "اللينك": f"{site}wa.html?src={src}",
                 "مكان اللينك": where,
-                "ملاحظات": note,
+                "ملاحظة المحتوى": v.get("content_note", ""),
+                "ملاحظات المنصة": note,
             })
     out = Path(a.out)
     out.parent.mkdir(exist_ok=True)
