@@ -8,7 +8,8 @@
 - نفس الفيديو بيتنشر على 5 منصات (صف لكل منصة) عشان كل منصة لها لينك بيتعدّ لوحده.
 - 4 فيديوهات في الأسبوع: السبت والاتنين والأربع والخميس. فيسبوك والحالة 8:30 ص، تيك توك/ريلز/شورتس 9 م (القاهرة).
 - الكابشن: فيسبوك أطول (fb_text)، الباقي قصير (short)، الحالة من غير هاشتاجات.
-- المرحلة 1 (لحد 31 ديسمبر): مفيش أي دعوة للتحميل. الدعوة نفسها في cta_phase1 جوه content_bank.json (حالياً: متابعة). اللينك = واتساب للأسئلة بس.
+- كل كابشن فيه status_line («النسخة المكتبية شغالة دلوقتي، والأندرويد في الاختبار»). الدعوة: أول فيديو cta_phase1 (متابعة)، والباقي cta_after (التحميل على الكمبيوتر).
+- اللينك = صفحة الهبوط start.html?src=<المنصة> (فيها التحميل، وكل زرار بيتحسب بالمصدر). واتساب wa.html للأسئلة بس.
 - الأفكار من content_bank.json، واللينكات من docs/config.js + wa-sources.json (عن طريق make_links).
 """
 import argparse
@@ -43,7 +44,7 @@ def main():
     ap.add_argument("--start", default="2026-12-12")
     ap.add_argument("--days", type=int, default=21)
     ap.add_argument("--phase", type=int, default=0, help="0 = حسب التاريخ (لحد 31 ديسمبر = 1)")
-    ap.add_argument("--out", default=str(HERE / "out" / "content-plan-21d-v3.csv"))
+    ap.add_argument("--out", default=str(HERE / "out" / "content-plan-21d-v4.csv"))
     a = ap.parse_args()
 
     bank = json.loads((HERE / "content_bank.json").read_text(encoding="utf-8"))
@@ -56,17 +57,17 @@ def main():
         if d.weekday() not in POST_DAYS:
             continue
         phase = a.phase or (1 if d <= PHASE1_END else 2)
-        if phase != 1:
-            sys.exit(f"{d}: المرحلة 2 لسه مش متحددة (الدعوة للتحميل). عدّل السكريبت لما تقرر.")
         by_id = {x["id"]: x for x in bank["videos"]}
         order = bank.get("order") or [x["id"] for x in bank["videos"]]
         v = by_id[order[n % len(order)]]
         n += 1
         for name, src, where, extra, maxtags, note, time_, kind in PLATFORMS:
             tags = (bank["hashtags_base"] + v["tags"] + extra)[:maxtags] if maxtags else []
-            cta = bank.get("cta_phase1", "").strip()
+            # أول فيديو: دعوة المتابعة، والباقي: التحميل على الكمبيوتر
+            cta = (bank.get("cta_phase1", "") if n == 1 else bank.get("cta_after", bank.get("cta_phase1", ""))).strip()
             body = v["fb_text"] if kind == "long" else v["short"]
-            caption = body + (f"\n{cta}" if cta else "")
+            line = bank.get("status_line", "").strip()
+            caption = body + (f"\n{line}" if line else "") + (f"\n{cta}" if cta else "")
             rows.append({
                 "التاريخ": d.isoformat(),
                 "اليوم": ALL_DAYS[d.weekday()],
@@ -79,8 +80,8 @@ def main():
                 "الكابشن": caption,
                 "الدعوة (CTA)": cta or "لسه متحددتش",
                 "الهاشتاجات": " ".join(tags),
-                "اللينك": f"{site}wa.html?src={src}",
-                "لينك بديل (لو wa.html لسه مش منشورة)": f"https://wa.me/{number}?text={quote(texts[src]['text'])}",
+                "اللينك": f"{site}start.html?src={src}",
+                "لينك واتساب للأسئلة": f"{site}wa.html?src={src}",
                 "مكان اللينك": where,
                 "ملاحظة المحتوى": v.get("content_note", ""),
                 "ملاحظات المنصة": note,
