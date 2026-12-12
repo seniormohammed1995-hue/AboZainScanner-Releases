@@ -12,7 +12,8 @@
   var src = "";
   try {
     var q = new URLSearchParams(location.search);
-    var s = q.get("utm_source") || q.get("ref") || "";
+    // ?src=tiktok (لينكات الفيديوهات) أو utm_source أو ref
+    var s = q.get("src") || q.get("utm_source") || q.get("ref") || "";
     var c = q.get("utm_campaign") || "";
     if (s) {
       src = (s + (c ? "-" + c : "")).toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
@@ -38,7 +39,11 @@
     return "other";
   }
 
+  // صفحة الهبوط (start.html) بتحط data-ev-prefix="lp/" عشان أحداثها تتفصل عن الصفحة الرئيسية
+  var PFX = (document.documentElement.getAttribute("data-ev-prefix") || "").replace(/[^a-z0-9_\/-]/g, "");
+
   function send(path, title) {
+    path = PFX + path;
     var tries = 0;
     (function go() {
       if (window.goatcounter && window.goatcounter.count) {
@@ -58,6 +63,12 @@
     if (ev.target && ev.target.closest && ev.target.closest(".yt-play, #chapters button")) {
       send("video/tutorial-scan/" + src, "تشغيل فيديو الشرح من " + src);
       return;
+    }
+    // أي زرار عليه data-ev (مثلاً زرار الأندرويد «قريب» المقفول) بيتحسب باسمه
+    var tagged = ev.target && ev.target.closest ? ev.target.closest("[data-ev]") : null;
+    if (tagged) {
+      var name = (tagged.getAttribute("data-ev") || "").replace(/[^a-z0-9_\/-]/g, "");
+      if (name) { send(name + "/" + src, name + " من " + src); return; }
     }
     var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
     if (!a) return;

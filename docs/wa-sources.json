@@ -1,0 +1,9 @@
+{
+  "_note": "نص الرسالة الجاهزة لكل مصدر. المفتاح = قيمة ?src= في اللينك. نفس الملف بيقراه سكريبت tools/marketing/make_links.py والصفحات start.html و wa.html. الرقم نفسه في config.js بس.",
+  "default":  {"label_ar": "الموقع",           "label_en": "Website",          "text": "السلام عليكم، جاي من موقع زين سكانر وعايز أبعتلك ورقتي"},
+  "tiktok":   {"label_ar": "تيك توك",          "label_en": "TikTok",           "text": "السلام عليكم، شفت الفيديو على تيك توك وعايز أبعتلك ورقتي"},
+  "reels":    {"label_ar": "ريلز إنستجرام",    "label_en": "Instagram Reels",  "text": "السلام عليكم، شفت الريلز على إنستجرام وعايز أبعتلك ورقتي"},
+  "shorts":   {"label_ar": "يوتيوب شورتس",     "label_en": "YouTube Shorts",   "text": "السلام عليكم، شفت الشورتس على يوتيوب وعايز أبعتلك ورقتي"},
+  "facebook": {"label_ar": "فيسبوك",           "label_en": "Facebook",         "text": "السلام عليكم، شفت البوست على فيسبوك وعايز أبعتلك ورقتي"},
+  "status":   {"label_ar": "حالة واتساب",      "label_en": "WhatsApp Status",  "text": "السلام عليكم، شفت الحالة بتاعتك وعايز أبعتلك ورقتي"}
+}
