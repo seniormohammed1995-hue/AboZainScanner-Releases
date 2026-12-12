@@ -1,1 +1,1 @@
-{"source_ref":"e1df1b46404c267d0794e2502a67217d3bea1b0c","note":"push notifications + opt-out (compile check, no Firebase file)"}
+{"source_ref":"e1df1b46404c267d0794e2502a67217d3bea1b0c","note":"push notifications ON (test only, Firebase from secret)","push":"on"}
