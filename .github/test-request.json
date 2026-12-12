@@ -1,7 +1,7 @@
 {
-  "desktop_ref": "f16aa362288315dc5bdfd5b6eac5759c70ff07a9",
+  "desktop_ref": "266a425b02ac2b34cb722350a8e1bc94f1a0da2e",
   "android_ref": "",
-  "label": "تجربة المحرر M1 كامل: طبقات + تحديد + سطور مرحّلة + لصق + استخراج (PR 50)",
+  "label": "Editor P0 (PR 50 266a425)",
   "variant": "editor",
   "attempt": 1
 }
