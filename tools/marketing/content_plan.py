@@ -7,7 +7,7 @@
 الأعمدة: التاريخ، اليوم، الساعة، رقم الفيديو، المنصة، نوع الفيديو، الجملة الأولى، الكابشن، الهاشتاجات، اللينك، مكان اللينك، ملاحظات.
 - نفس الفيديو بيتنشر على 5 منصات (صف لكل منصة) عشان كل منصة لها لينك بيتعدّ لوحده.
 - 4 فيديوهات في الأسبوع: السبت والاتنين والأربع والخميس، 9 مساءً بتوقيت القاهرة.
-- المرحلة 1 (لحد 31 ديسمبر): الدعوة الوحيدة «ابعتلي ورقتك على واتساب»، ومفيش أي دعوة للتحميل.
+- المرحلة 1 (لحد 31 ديسمبر): مفيش أي دعوة للتحميل. الدعوة نفسها (cta_phase1 في content_bank.json) فاضية لحد ما تختارها.
 - الأفكار من content_bank.json، واللينكات من docs/config.js + wa-sources.json (عن طريق make_links).
 """
 import argparse
@@ -59,8 +59,9 @@ def main():
         n += 1
         for name, src, where, extra, maxtags, note in PLATFORMS:
             tags = (bank["hashtags_base"] + v["tags"] + extra)[:maxtags] if maxtags else []
-            caption = f"{v['caption']}\n{bank['cta_phase1']}"
-            if src == "facebook":
+            cta = bank.get("cta_phase1", "").strip()
+            caption = v["caption"] + (f"\n{cta}" if cta else "")
+            if cta and src == "facebook":
                 caption += " (اللينك في أول كومنت)"
             rows.append({
                 "التاريخ": d.isoformat(),
@@ -71,6 +72,7 @@ def main():
                 "نوع الفيديو": v["type"],
                 "الجملة الأولى": v["first_line"],
                 "الكابشن": caption,
+                "الدعوة (CTA)": cta or "لسه متحددتش",
                 "الهاشتاجات": " ".join(tags),
                 "اللينك": f"{site}wa.html?src={src}",
                 "مكان اللينك": where,
