@@ -1,7 +1,7 @@
 {
-  "desktop_ref": "bb1079ebe4a1b829b477953a195750c29f9e1491",
+  "desktop_ref": "72ea60b432d8ff1cabcd08eb021157334a662393",
   "android_ref": "",
-  "label": "Editor batches 1+2 (PR 50 bb1079e)",
+  "label": "Editor batches 1-3 (PR 50 72ea60b)",
   "variant": "editor",
   "attempt": 1
 }
