@@ -212,8 +212,10 @@ jobs:
         run: |
           set -e
           NEW=$(ls out/$STEM-files-*.json)
-          PREV_ID=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq "[.[] | select(.draft and (.tag_name|startswith(\"$PREFIX\"))) | {c: .created_at, a: [.assets[] | select(.name|test(\"^$STEM-files-.*json$\"))]} | select(.a|length>0)] | sort_by(.c) | last | .a[0].id // empty")
-          if [ -z "$PREV_ID" ]; then echo "no previous file list: full installer only"; exit 0; fi
+          # patches from the last 3 test builds, so a skipped build still gets a small update
+          PREV_IDS=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq "[.[] | select(.draft and (.tag_name|startswith(\"$PREFIX\"))) | {c: .created_at, a: [.assets[] | select(.name|test(\"^$STEM-files-.*json$\"))]} | select(.a|length>0)] | sort_by(.c) | .[-3:] | .[].a[0].id")
+          if [ -z "$PREV_IDS" ]; then echo "no previous file list: full installer only"; exit 0; fi
+          for PREV_ID in $PREV_IDS; do
           gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$PREV_ID" > prev.json
           python3 - "$NEW" prev.json <<'PY'
           import json, sys, zipfile, os
@@ -229,6 +231,7 @@ jobs:
                   z.write(os.path.join("newdist", f), "files/" + f)
           print(f"{len(changed)} changed, {len(deleted)} deleted, patch {os.path.getsize(name)/1e6:.1f} MB")
           PY
+          done
       - name: Draft release ${{ needs.request.outputs.tag }} (only the owner sees it)
         run: |
           cd out && sha256sum * | tee SHA256SUMS.txt && cd ..
