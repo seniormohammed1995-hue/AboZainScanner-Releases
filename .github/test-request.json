@@ -1,7 +1,7 @@
 {
-  "desktop_ref": "13ce47f871175d887033b70a680d2beae9af9f90",
+  "desktop_ref": "f16aa362288315dc5bdfd5b6eac5759c70ff07a9",
   "android_ref": "",
-  "label": "تجربة المحرر M1: طبقات + كل أدوات التحديد + تاب تحرير (PR 50)",
+  "label": "تجربة المحرر M1 كامل: طبقات + تحديد + سطور مرحّلة + لصق + استخراج (PR 50)",
   "variant": "editor",
   "attempt": 1
 }
