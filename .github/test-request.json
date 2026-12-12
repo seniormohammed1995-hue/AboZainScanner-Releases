@@ -1,6 +1,7 @@
 {
-  "desktop_ref": "fc43c2c37a76fae67298751a87676162d8886631",
+  "desktop_ref": "22d9b8497985eee4a1683ac0630407f9c26f4704",
   "android_ref": "",
-  "label": "test-12: تحديث 1.13 (كليك يمين + تحسين ⇄ PDF + الشاشات الصغيرة)",
-  "attempt": 8
+  "label": "تجربة المحرر: 1.13 + أدوات التعديل الاحترافية (PR 26)",
+  "variant": "editor",
+  "attempt": 1
 }

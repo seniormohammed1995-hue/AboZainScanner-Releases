@@ -13,6 +13,9 @@
 #   desktop_ref : source branch / commit for Windows ("" = skip)
 #   android_ref : source branch / commit for Android ("" = skip)
 #   label       : shown in the app next to the version, e.g. "PR 19" (the commit is added)
+#   variant     : "" = «ZainScanner Test»; "editor" = second private copy «ZainScanner Editor Test»
+#                 (Pro editor unlocked, blue EDIT icon band, own AppId). Its draft is "editor-<run>"
+#                 with ZainScannerEditorTest-* files, so the laptop test updater never picks it up.
 name: test-edition
 
 on:
@@ -35,6 +38,10 @@ jobs:
       desktop: ${{ steps.r.outputs.desktop }}
       android: ${{ steps.r.outputs.android }}
       label: ${{ steps.r.outputs.label }}
+      variant: ${{ steps.r.outputs.variant }}
+      stem: ${{ steps.r.outputs.stem }}
+      dir: ${{ steps.r.outputs.dir }}
+      tag: ${{ steps.r.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
       - id: r
@@ -43,6 +50,17 @@ jobs:
           echo "desktop=$(jq -r '.desktop_ref // ""' .github/test-request.json)" >> "$GITHUB_OUTPUT"
           echo "android=$(jq -r '.android_ref // ""' .github/test-request.json)" >> "$GITHUB_OUTPUT"
           echo "label=$(jq -r '.label // "test"' .github/test-request.json)" >> "$GITHUB_OUTPUT"
+          V=$(jq -r '.variant // ""' .github/test-request.json)
+          echo "variant=$V" >> "$GITHUB_OUTPUT"
+          if [ "$V" = "editor" ]; then
+            echo "stem=ZainScannerEditorTest" >> "$GITHUB_OUTPUT"; echo "dir=ZainScanner Editor Test" >> "$GITHUB_OUTPUT"
+            echo "tag=editor-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          elif [ -z "$V" ]; then
+            echo "stem=ZainScannerTest" >> "$GITHUB_OUTPUT"; echo "dir=ZainScanner Test" >> "$GITHUB_OUTPUT"
+            echo "tag=test-${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "unknown variant $V"; exit 1
+          fi
 
   windows:
     needs: request
@@ -50,6 +68,9 @@ jobs:
     runs-on: windows-latest
     env:
       PIP_CONSTRAINT: ${{ github.workspace }}/numpy-constraint.txt
+      ZAIN_TEST_VARIANT: ${{ needs.request.outputs.variant }}
+      STEM: ${{ needs.request.outputs.stem }}
+      DATADIR: ${{ needs.request.outputs.dir }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,19 +106,19 @@ jobs:
           python build_exe.py setup --test
           if ($LASTEXITCODE) { exit 1 }
           if (Test-Path openscan\_edition.py) { Write-Error "edition stamp was left in the source"; exit 1 }
-          $setup = Get-ChildItem dist\ZainScannerTest-Setup-*.exe | Select-Object -First 1
+          $setup = Get-ChildItem "dist\$env:STEM-Setup-*.exe" | Select-Object -First 1
           Rename-Item $setup.FullName ($setup.BaseName + "-$sha.exe")
       - name: File list of the build (for small patch updates on the laptop)
         shell: pwsh
         run: |
           $sha = (git rev-parse --short HEAD)
-          $root = (Resolve-Path "dist\ZainScannerTest").Path
+          $root = (Resolve-Path "dist\$env:STEM").Path
           $files = [ordered]@{}
           Get-ChildItem -Recurse -File $root | Sort-Object FullName | ForEach-Object {
             $rel = $_.FullName.Substring($root.Length + 1).Replace("\", "/")
             $files[$rel] = (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower()
           }
-          @{ sha = $sha; files = $files } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "dist\ZainScannerTest-files-$sha.json"
+          @{ sha = $sha; files = $files } | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 "dist\$env:STEM-files-$sha.json"
           Write-Host ("{0} files" -f $files.Count)
       - name: Smoke test (must say copy=test, build=nuitka; real app's data untouched)
         shell: pwsh
@@ -105,8 +126,8 @@ jobs:
           # the unit tests above run as the official edition and leave its data behind: start clean
           Remove-Item -Recurse -Force "$env:LOCALAPPDATA\AboZain Scanner" -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force "HKCU:\Software\OpenScan\OpenScanDesktop" -ErrorAction SilentlyContinue
-          $exe = "dist\ZainScannerTest\ZainScannerTest.exe"
-          $log = "$env:LOCALAPPDATA\ZainScanner Test\logs\operations.log"
+          $exe = "dist\$env:STEM\$env:STEM.exe"
+          $log = "$env:LOCALAPPDATA\$env:DATADIR\logs\operations.log"
           $p = Start-Process -FilePath $exe -ArgumentList "--selftest" -Wait -PassThru
           Get-Content $log -Tail 3
           if ($p.ExitCode -ne 0) { exit 1 }
@@ -117,15 +138,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: test-dist
-          path: dist/ZainScannerTest/
+          path: dist/${{ needs.request.outputs.stem }}/
           if-no-files-found: error
           retention-days: 1
       - uses: actions/upload-artifact@v4
         with:
           name: test-windows
           path: |
-            dist/ZainScannerTest-Setup-*.exe
-            dist/ZainScannerTest-files-*.json
+            dist/${{ needs.request.outputs.stem }}-Setup-*.exe
+            dist/${{ needs.request.outputs.stem }}-files-*.json
           if-no-files-found: error
           retention-days: 3
 
@@ -184,7 +205,7 @@ jobs:
           name: test-dist
           path: newdist
       - name: Patch from the previous test build (only the files that changed)
-        if: ${{ needs.windows.result == 'success' }}
+        if: ${{ needs.windows.result == 'success' && needs.request.outputs.variant == '' }}
         run: |
           set -e
           NEW=$(ls out/ZainScannerTest-files-*.json)
@@ -205,10 +226,10 @@ jobs:
                   z.write(os.path.join("newdist", f), "files/" + f)
           print(f"{len(changed)} changed, {len(deleted)} deleted, patch {os.path.getsize(name)/1e6:.1f} MB")
           PY
-      - name: Draft release test-${{ github.run_number }} (only the owner sees it)
+      - name: Draft release ${{ needs.request.outputs.tag }} (only the owner sees it)
         run: |
           cd out && sha256sum * | tee SHA256SUMS.txt && cd ..
-          gh release create "test-${{ github.run_number }}" out/* -R "$GITHUB_REPOSITORY" --draft \
+          gh release create "${{ needs.request.outputs.tag }}" out/* -R "$GITHUB_REPOSITORY" --draft \
             --target "$GITHUB_SHA" \
             --title "TEST edition — ${{ needs.request.outputs.label }} (private, not for users)" \
             --notes "Windows: ${{ needs.request.outputs.desktop }} (${{ needs.windows.result }}) · Android: ${{ needs.request.outputs.android }} (${{ needs.android.result }}). Installs next to the real app."
