@@ -47,6 +47,26 @@ $codes = foreach ($i in 1..8) {
   if ($a.WaitForExit(15000)) { $a.ExitCode } else { $a.Kill(); "stuck" }
 }
 Write-Host "close exit codes: $($codes -join ', ')"
+if (@($codes | Where-Object { $_ -ne 0 }).Count) { Write-Host "::warning::the app does not close cleanly" }
+
+# paste a picture, press «نسخ سريع» (Ctrl+Shift+C), close: the copy must still be on the clipboard
+$page = New-Object System.Drawing.Bitmap 900, 1200
+$g = [System.Drawing.Graphics]::FromImage($page); $g.Clear([System.Drawing.Color]::White)
+$g.DrawString("ZainScanner 1234", (New-Object System.Drawing.Font "Arial", 48), [System.Drawing.Brushes]::Black, 80, 200)
+[System.Windows.Forms.Clipboard]::SetImage($page)
+$a = Start-Process -FilePath $exe -PassThru; $null = $a.Handle
+Start-Sleep -Seconds 12
+(New-Object -ComObject WScript.Shell).AppActivate($a.Id) | Out-Null; Start-Sleep -Seconds 1
+[System.Windows.Forms.SendKeys]::SendWait("^v"); Start-Sleep -Seconds 12
+[System.Windows.Forms.SendKeys]::SendWait("^+c"); Start-Sleep -Seconds 8
+$open = "files=$([System.Windows.Forms.Clipboard]::GetFileDropList() -join ';') image=$([System.Windows.Forms.Clipboard]::ContainsImage())"
+$a.Refresh(); $a.CloseMainWindow() | Out-Null
+$code = if ($a.WaitForExit(20000)) { $a.ExitCode } else { $a.Kill(); "stuck" }
+Start-Sleep -Seconds 2
+$img = [System.Windows.Forms.Clipboard]::GetImage()
+Write-Host "clipboard while open: $open"
+Write-Host "clipboard after close (exit code $code): files=$([System.Windows.Forms.Clipboard]::GetFileDropList() -join ';') image=$(if ($img) { "$($img.Width)x$($img.Height)" } else { 'none' })"
+if (Test-Path $log) { Get-Content $log -Tail 6 | ForEach-Object { Write-Host "op: $_" } }
 Get-ChildItem "$env:LOCALAPPDATA\AboZain Scanner\logs" | ForEach-Object { Write-Host "log file: $($_.Name) $($_.Length)" }
 Get-ChildItem "$env:LOCALAPPDATA\AboZain Scanner\logs" -Filter "*crash*" | Get-Content -Tail 60
 Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Message }
