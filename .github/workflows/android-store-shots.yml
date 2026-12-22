@@ -86,3 +86,4 @@ jobs:
           (cd shots && zip -qr ../store-shots.zip .)
           gh release create "android-shots-${{ github.run_number }}" --draft --repo "${{ github.repository }}" \
             --title "Android store screenshots (run ${{ github.run_number }})" --notes "For review, not for distribution." store-shots.zip
+# OCR shot: more candidate pages
