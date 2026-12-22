@@ -54,6 +54,13 @@ jobs:
       - name: Build app + test APKs (x86_64 for the emulator)
         working-directory: src/android
         run: |
+          python3 - <<'PY'
+          import re
+          p='app/src/main/java/com/zaindev/zainscanner/print/PrintActivity.kt'
+          s=open(p,encoding='utf-8').read()
+          s=s.replace('openSource(intent)\n        } catch (_: Exception) {','openSource(intent)\n        } catch (e: Exception) {\n            android.util.Log.w("ZainScanner", "print open failed", e)')
+          open(p,'w',encoding='utf-8').write(s)
+          PY
           sed -i 's/abiFilters += listOf(/&"x86_64", /' app/build.gradle.kts
           # Maven Central sometimes answers 429: wait and try again
           for i in 1 2 3; do ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest && exit 0; sleep $((i * 60)); done; exit 1
@@ -83,6 +90,7 @@ jobs:
               echo "RESULT ${{ matrix.code }} $m FAIL"; bad=1
               grep -m4 -E "AssertionError|Error|Exception|crashed|shortMsg|longMsg" out.txt || true
               $adb logcat -d -b crash | tail -25
+              $adb logcat -d | grep -E "START u0|ZainScanner|Toast|PrintActivity|ANR|avc: denied.*zain|InputDispatcher.*(drop|Drop)" | tail -40
             fi
             $adb shell am force-stop com.zaindev.zainscanner
           done
