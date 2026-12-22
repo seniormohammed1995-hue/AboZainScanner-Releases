@@ -1,0 +1,46 @@
+# Takes the Windows setups of a build-installers run, installs each on a clean Windows runner and
+# opens the app like a user does. Which run: .github/check-request.json {"run_id": "..."}, or
+# {"release": "build-1.13.0"} for the files of an older (draft) release, to compare with.
+name: check-installers
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/check-request.json"]
+
+permissions:
+  contents: write    # only to see draft releases; nothing is written
+  actions: read
+
+jobs:
+  open:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [win64, win32, win7]
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        shell: bash
+        run: |
+          echo "run=$(jq -r '.run_id // ""' .github/check-request.json)" >> "$GITHUB_OUTPUT"
+          echo "release=$(jq -r '.release // ""' .github/check-request.json)" >> "$GITHUB_OUTPUT"
+      - if: steps.r.outputs.release == ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.build }}
+          path: setup
+          run-id: ${{ steps.r.outputs.run }}
+          github-token: ${{ github.token }}
+      - if: steps.r.outputs.release != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.r.outputs.release }}; V=${V#build-}
+          case ${{ matrix.build }} in win64) F=ZainScanner-Setup-$V.exe;; win32) F=ZainScanner-Setup-$V-32bit.exe;; win7) F=ZainScanner-Win7-Setup-$V.exe;; esac
+          gh release download "${{ steps.r.outputs.release }}" -R "$GITHUB_REPOSITORY" -p "$F" -D setup
+      - shell: pwsh
+        run: ./.github/scripts/open-installed-app.ps1 -Setup (Get-ChildItem setup -Recurse -Filter *.exe | Select-Object -First 1).FullName
