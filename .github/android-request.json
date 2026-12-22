@@ -1,1 +1,1 @@
-{"source_ref": "claude/project-thread-y71zva", "base_ref": "4159a5d52dad7584a5e1df8b6892faecbee33b45", "note": "direct print fix round 3 + emulator print test (not for distribution)"}
+{"source_ref": "claude/project-thread-y71zva", "base_ref": "4159a5d52dad7584a5e1df8b6892faecbee33b45", "note": "print screen reads the opened file (ACTION_VIEW) + emulator test"}
