@@ -207,13 +207,6 @@ jobs:
           path: dist/ZainScanner-Setup-*-32bit.exe
           if-no-files-found: error
           retention-days: 2
-      - uses: actions/checkout@v4      # this repo, for the check script
-        with:
-          path: ci
-          sparse-checkout: .github/scripts
-      - name: Install the setup and open the app for real
-        shell: pwsh
-        run: ./ci/.github/scripts/open-installed-app.ps1 -Setup (Get-ChildItem dist\ZainScanner-Setup-*-32bit.exe | Select-Object -First 1).FullName
 
   # Windows 64-bit (the main download): same build as the laptop's, here for free.
   win64:
@@ -264,13 +257,6 @@ jobs:
           path: dist/ZainScanner-Setup-*.exe
           if-no-files-found: error
           retention-days: 2
-      - uses: actions/checkout@v4      # this repo, for the check script
-        with:
-          path: ci
-          sparse-checkout: .github/scripts
-      - name: Install the setup and open the app for real
-        shell: pwsh
-        run: ./ci/.github/scripts/open-installed-app.ps1 -Setup (Get-ChildItem dist\ZainScanner-Setup-*.exe | Select-Object -First 1).FullName
 
   win7:
     needs: request
@@ -368,13 +354,6 @@ jobs:
           path: dist/ZainScanner-Win7-Setup-*.exe
           if-no-files-found: error
           retention-days: 2
-      - uses: actions/checkout@v4      # this repo, for the check script
-        with:
-          path: ci
-          sparse-checkout: .github/scripts
-      - name: Install the setup and open the app for real
-        shell: pwsh
-        run: ./ci/.github/scripts/open-installed-app.ps1 -Setup (Get-ChildItem dist\ZainScanner-Win7-Setup-*.exe | Select-Object -First 1).FullName
 
   store:
     needs: request

@@ -39,3 +39,14 @@ $app.CloseMainWindow() | Out-Null
 if (-not $app.WaitForExit(15000)) { Write-Host "::warning::still open 15 s after the close button"; $app.Kill() }
 else { Write-Host "closed normally, exit code $($app.ExitCode)" }
 if ($bad) { Write-Error "no window, or the window hangs"; exit 1 }
+
+# open and close again, several times: a crash on the way out is not always there the first time
+$codes = foreach ($i in 1..8) {
+  $a = Start-Process -FilePath $exe -PassThru; $null = $a.Handle
+  Start-Sleep -Seconds 7; $a.Refresh(); $a.CloseMainWindow() | Out-Null
+  if ($a.WaitForExit(15000)) { $a.ExitCode } else { $a.Kill(); "stuck" }
+}
+Write-Host "close exit codes: $($codes -join ', ')"
+Get-ChildItem "$env:LOCALAPPDATA\AboZain Scanner\logs" | ForEach-Object { Write-Host "log file: $($_.Name) $($_.Length)" }
+Get-ChildItem "$env:LOCALAPPDATA\AboZain Scanner\logs" -Filter "*crash*" | Get-Content -Tail 60
+Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='Application Error'} -MaxEvents 3 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.Message }
