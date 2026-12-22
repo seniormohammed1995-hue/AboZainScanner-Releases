@@ -78,7 +78,7 @@ jobs:
             $adb shell am instrument -w -e shots_lang $L -e class $P.StoreScreenshots $P.test/androidx.test.runner.AndroidJUnitRunner | tail -30
             mkdir -p shots/$L; $adb pull /sdcard/Android/data/$P/files/shots/. shots/$L || $adb shell ls -R /sdcard/Android/data/$P
           done
-          ls -lR shots
+          ls -lR shots; cat shots/*/ocr.txt
       - name: Draft release with the screenshots (not public)
         env:
           GH_TOKEN: ${{ github.token }}
