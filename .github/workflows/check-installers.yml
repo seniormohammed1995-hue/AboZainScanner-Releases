@@ -1,0 +1,34 @@
+# Takes the Windows setups of a build-installers run, installs each on a clean Windows runner and
+# opens the app like a user does. Which run: .github/check-request.json {"run_id": "..."}.
+name: check-installers
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/check-request.json"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  open:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        build: [win64, win32, win7]
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        shell: bash
+        run: echo "run=$(jq -r .run_id .github/check-request.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.build }}
+          path: setup
+          run-id: ${{ steps.r.outputs.run }}
+          github-token: ${{ github.token }}
+      - shell: pwsh
+        run: ./.github/scripts/open-installed-app.ps1 -Setup (Get-ChildItem setup -Recurse -Filter *.exe | Select-Object -First 1).FullName

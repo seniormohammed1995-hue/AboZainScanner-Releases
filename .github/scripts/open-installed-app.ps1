@@ -4,16 +4,23 @@
 param([Parameter(Mandatory)][string]$Setup)
 $ErrorActionPreference = "Stop"
 $dir = "C:\zs-check"
-$p = Start-Process -FilePath (Resolve-Path $Setup) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$dir" -Wait -PassThru
+$p = Start-Process -FilePath (Resolve-Path $Setup) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$dir" -PassThru
+$null = $p.Handle      # keeps ExitCode readable
+# not -Wait: a silent install reopens the app, and -Wait would wait for the app too
+if (-not $p.WaitForExit(240000)) { Write-Error "the setup did not finish in 4 minutes"; exit 1 }
 Write-Host "setup exit code: $($p.ExitCode)"
 if ($p.ExitCode -ne 0) { exit 1 }
+Start-Sleep -Seconds 15
+Write-Host "reopened by the setup: $(@(Get-Process AboZainScanner -ErrorAction SilentlyContinue).Count) process"
 Get-Process AboZainScanner -ErrorAction SilentlyContinue | Stop-Process -Force
+Start-Sleep -Seconds 3
 $exe = Join-Path $dir "AboZainScanner.exe"
 $v = (Get-Item $exe).VersionInfo
 Write-Host "exe: '$($v.FileDescription)' / '$($v.ProductName)' $($v.FileVersion)"
 Get-ChildItem "$env:PUBLIC\Desktop", "$env:USERPROFILE\Desktop", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter "*Scanner*.lnk" -ErrorAction SilentlyContinue |
   ForEach-Object { Write-Host "shortcut: $($_.FullName)" }
 $app = Start-Process -FilePath $exe -PassThru
+$null = $app.Handle
 Start-Sleep -Seconds 40
 $app.Refresh()
 if ($app.HasExited) { Write-Error "the app closed by itself, exit code $($app.ExitCode)"; exit 1 }
