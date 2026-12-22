@@ -1,4 +1,4 @@
-# Store screenshots of the Android app, taken on an emulator with made-up documents.
+# Store screenshots of the Android app, taken on an emulator with made-up documents (also checks the OCR lines).
 name: android-store-shots
 
 on:
