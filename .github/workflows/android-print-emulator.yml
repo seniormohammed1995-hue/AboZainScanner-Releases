@@ -51,6 +51,16 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Google's Maven Central mirror first (Maven Central answers 429 to busy runners)
+        run: |
+          D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
+          cat > "$D/mirror.gradle" <<'G'
+          beforeSettings { s ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              s.pluginManagement.repositories { maven { url = mirror } }
+              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
+          }
+          G
       - name: Build app + test APKs (x86_64 for the emulator)
         working-directory: src/android
         run: |
