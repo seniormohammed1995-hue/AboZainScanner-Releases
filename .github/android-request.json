@@ -1,1 +1,5 @@
-{"source_ref": "claude/project-thread-y71zva", "base_ref": "4159a5d52dad7584a5e1df8b6892faecbee33b45", "note": "emulator print test with step report"}
+{
+  "source_ref": "claude/project-thread-y71zva",
+  "base_ref": "4159a5d52dad7584a5e1df8b6892faecbee33b45",
+  "note": "print test, sleeping-printer cases by their right names"
+}
