@@ -74,8 +74,9 @@ jobs:
             $adb install -r src/android/app/build/outputs/apk/debug/app-debug.apk
             $adb install -r src/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             $adb shell cmd locale set-app-locales $P --locales $L
-            demo enter; demo clock -e hhmm 1000; demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e fully true; demo notifications -e visible false
+            ( while true; do demo enter; demo clock -e hhmm 1000; demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e fully true; demo notifications -e visible false; sleep 20; done ) & DEMO=$!
             $adb shell am instrument -w -e shots_lang $L -e class $P.StoreScreenshots $P.test/androidx.test.runner.AndroidJUnitRunner | tail -30
+            kill $DEMO || true
             mkdir -p shots/$L; $adb pull /sdcard/Android/data/$P/files/shots/. shots/$L || $adb shell ls -R /sdcard/Android/data/$P
           done
           ls -lR shots; cat shots/*/ocr.txt
@@ -86,4 +87,3 @@ jobs:
           (cd shots && zip -qr ../store-shots.zip .)
           gh release create "android-shots-${{ github.run_number }}" --draft --repo "${{ github.repository }}" \
             --title "Android store screenshots (run ${{ github.run_number }})" --notes "For review, not for distribution." store-shots.zip
-# OCR shot: more candidate pages
