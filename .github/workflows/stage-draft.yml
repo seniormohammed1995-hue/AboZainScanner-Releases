@@ -1,0 +1,45 @@
+# Collects the installers of a finished build-installers run into its DRAFT release, without
+# building again. Request: .github/stage-request.json {"run_id": "...", "version": "..."}.
+# Needed when the commit of the run changed a workflow file: GitHub then refuses a release that
+# targets that commit, so this one targets main. Never publishes.
+name: stage-draft
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/stage-request.json"]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          echo "run=$(jq -r .run_id .github/stage-request.json)" >> "$GITHUB_OUTPUT"
+          echo "ver=$(jq -r .version .github/stage-request.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+          run-id: ${{ steps.r.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Legacy-name copies + SHA256SUMS + draft
+        env:
+          VER: ${{ steps.r.outputs.ver }}
+          RUN: ${{ steps.r.outputs.run }}
+        run: |
+          cd out
+          for f in ZainScanner-Setup-*.exe ZainScanner-*-mac-*.dmg; do [ -f "$f" ] && cp "$f" "Abo$f"; done
+          sha256sum * | tee SHA256SUMS.txt
+          TAG="build-$VER"
+          if [ "$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft -q .isDraft 2>/dev/null)" = true ]; then
+            gh release delete "$TAG" -R "$GITHUB_REPOSITORY" -y; fi
+          gh release create "$TAG" * -R "$GITHUB_REPOSITORY" --draft --target main \
+            --title "Build $VER (draft, not for users)" --notes "Run $RUN. Not published."
