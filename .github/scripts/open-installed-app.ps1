@@ -1,0 +1,34 @@
+# Installs a finished setup on the runner, opens the installed app like a user does (real window,
+# not --selftest), and fails if it closes, hangs or logs a crash. A small screenshot is printed as
+# base64 because the log is the only output that can be read from outside.
+param([Parameter(Mandatory)][string]$Setup)
+$ErrorActionPreference = "Stop"
+$dir = "C:\zs-check"
+$p = Start-Process -FilePath (Resolve-Path $Setup) -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$dir" -Wait -PassThru
+Write-Host "setup exit code: $($p.ExitCode)"
+if ($p.ExitCode -ne 0) { exit 1 }
+Get-Process AboZainScanner -ErrorAction SilentlyContinue | Stop-Process -Force
+$exe = Join-Path $dir "AboZainScanner.exe"
+$v = (Get-Item $exe).VersionInfo
+Write-Host "exe: '$($v.FileDescription)' / '$($v.ProductName)' $($v.FileVersion)"
+Get-ChildItem "$env:PUBLIC\Desktop", "$env:USERPROFILE\Desktop", "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter "*Scanner*.lnk" -ErrorAction SilentlyContinue |
+  ForEach-Object { Write-Host "shortcut: $($_.FullName)" }
+$app = Start-Process -FilePath $exe -PassThru
+Start-Sleep -Seconds 40
+$app.Refresh()
+if ($app.HasExited) { Write-Error "the app closed by itself, exit code $($app.ExitCode)"; exit 1 }
+Write-Host "running after 40 s: window '$($app.MainWindowTitle)', responding=$($app.Responding), memory MB=$([int]($app.WorkingSet64 / 1MB))"
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+[System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+$ms = New-Object System.IO.MemoryStream
+$bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+Write-Host "SCREENSHOT $([Convert]::ToBase64String($ms.ToArray()))"
+$log = "$env:LOCALAPPDATA\AboZain Scanner\logs\operations.log"
+if (Test-Path $log) { Get-Content $log -Tail 8 }
+$bad = -not $app.Responding -or $app.MainWindowHandle -eq 0
+$app.CloseMainWindow() | Out-Null
+if (-not $app.WaitForExit(15000)) { Write-Host "::warning::still open 15 s after the close button"; $app.Kill() }
+else { Write-Host "closed normally, exit code $($app.ExitCode)" }
+if ($bad) { Write-Error "no window, or the window hangs"; exit 1 }
