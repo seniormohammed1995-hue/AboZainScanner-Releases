@@ -49,6 +49,21 @@ $codes = foreach ($i in 1..8) {
 Write-Host "close exit codes: $($codes -join ', ')"
 if (@($codes | Where-Object { $_ -ne 0 }).Count) { Write-Host "::warning::the app does not close cleanly" }
 
+# one scan: a photo of a paper on a desk through the built exe (find the edges, straighten, enhance)
+foreach ($f in "natural", "magic", "bw") {
+  $out = Join-Path $env:TEMP "scan-$f.jpg"
+  $c = Start-Process -FilePath $exe -ArgumentList "--enhance", "`"$PSScriptRoot\page-photo.jpg`"", "`"$out`"", "--filter", $f -Wait -PassThru
+  $size = if (Test-Path $out) { $i = [System.Drawing.Image]::FromFile($out); "$($i.Width)x$($i.Height)" } else { "no file" }
+  Write-Host "scan $f`: exit code $($c.ExitCode), $size"
+  if ($c.ExitCode -ne 0 -or $size -eq "no file") { Write-Error "the scan failed"; exit 1 }
+  if ($f -eq "magic") {
+    $small = New-Object System.Drawing.Bitmap $i, 500, ([int](500 * $i.Height / $i.Width))
+    $m2 = New-Object System.IO.MemoryStream; $small.Save($m2, [System.Drawing.Imaging.ImageFormat]::Jpeg)
+    Write-Host "SCANPIC $([Convert]::ToBase64String($m2.ToArray()))"
+  }
+}
+Get-Content $log -Tail 3 | ForEach-Object { Write-Host "op: $_" }
+
 # paste a picture, press «نسخ سريع» (Ctrl+Shift+C), close: the copy must still be on the clipboard
 $page = New-Object System.Drawing.Bitmap 900, 1200
 $g = [System.Drawing.Graphics]::FromImage($page); $g.Clear([System.Drawing.Color]::White)
