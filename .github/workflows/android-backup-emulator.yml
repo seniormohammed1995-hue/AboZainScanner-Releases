@@ -1,0 +1,95 @@
+# Backup across uninstall, on an emulator with the real system folder picker:
+# make documents + pick a folder -> uninstall the app -> install again -> restore. Nothing is published.
+name: android-backup-emulator
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/android-request.json", ".github/workflows/android-backup-emulator.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-backup-emulator
+  cancel-in-progress: true
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          echo "ref=$(jq -r .source_ref .github/android-request.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: ${{ steps.r.outputs.ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: src
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Google's Maven Central mirror first (Maven Central answers 429 to busy runners)
+        run: |
+          D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
+          cat > "$D/mirror.gradle" <<'G'
+          beforeSettings { s ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              s.pluginManagement.repositories { maven { url = mirror } }
+              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
+          }
+          G
+      - name: Build app + test APKs (x86_64 for the emulator)
+        working-directory: src/android
+        run: |
+          sed -i 's/abiFilters += listOf(/&"x86_64", /' app/build.gradle.kts
+          # Maven Central sometimes answers 429: wait and try again
+          for i in 1 2 3; do ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest && exit 0; sleep $((i * 60)); done; exit 1
+      - name: Start the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          yes | "$SDK/sdkmanager" --install emulator platform-tools "system-images;android-34;google_apis;x86_64" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; df -h /; exit 1; }
+      - name: Copy, uninstall, reinstall, restore
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          APK=src/android/app/build/outputs/apk/debug/app-debug.apk
+          T=com.zaindev.zainscanner.backup.BackupAcrossUninstallTest
+          $adb install -r $APK
+          $adb install -r src/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          $adb shell mkdir -p /sdcard/Documents
+          bad=0
+          for m in a_firstDocument_promptThenCopies b_afterReinstall_everythingComesBack c_cloudFile_roundTrip_andBrokenFolder; do
+            if [ "$m" = b_afterReinstall_everythingComesBack ]; then
+              $adb uninstall com.zaindev.zainscanner; $adb shell find /sdcard/Documents -type f; $adb install $APK
+            fi
+            $adb logcat -c
+            $adb shell am instrument -w -e class "$T#$m" com.zaindev.zainscanner.test/androidx.test.runner.AndroidJUnitRunner > out.txt 2>&1 || true
+            if grep -q "^OK (1 test)" out.txt; then echo "RESULT $m PASS"
+            else
+              echo "RESULT $m FAIL"; bad=1
+              grep -m6 -E "AssertionError|Error|Exception|crashed|shortMsg|longMsg" out.txt || true
+              $adb exec-out screencap -p > "fail_$m.png" || true
+              $adb logcat -d -b crash | tail -25
+              $adb logcat -d | grep -E "ZainBackup|ZainScanner|DocumentsUI|ExternalStorage" | tail -40
+            fi
+          done
+          mkdir -p shots; for f in $($adb shell ls /data/local/tmp | tr -d '\r' | grep '^bk_'); do $adb pull /data/local/tmp/$f shots/ > /dev/null; done; mv fail_*.png shots/ 2>/dev/null || true
+          exit $bad
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-shots
+          path: shots
+          retention-days: 3
