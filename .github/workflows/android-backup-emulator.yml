@@ -8,7 +8,7 @@ on:
     paths: [".github/android-request.json", ".github/workflows/android-backup-emulator.yml"]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-backup-emulator
@@ -88,8 +88,9 @@ jobs:
           mkdir -p shots; for f in $($adb shell ls /data/local/tmp | tr -d '\r' | grep '^bk_'); do $adb pull /data/local/tmp/$f shots/ > /dev/null; done; mv fail_*.png shots/ 2>/dev/null || true
           exit $bad
       - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: backup-shots
-          path: shots
-          retention-days: 3
+        name: Screenshots in a draft release (not public)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd shots && zip -q ../shots.zip * && cd ..
+          gh release create "android-backup-shots-${{ github.run_number }}" --draft --repo "${{ github.repository }}" --title "Backup screens (run ${{ github.run_number }})" --notes "Test screens." shots.zip
