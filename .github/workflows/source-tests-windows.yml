@@ -1,0 +1,27 @@
+# Runs a few tests of the PRIVATE source repo on Windows here (free Actions minutes), checked out with
+# the read-only SOURCE_REPO_TOKEN. This log is public: only counts are printed, no code or tracebacks.
+name: source-tests-windows
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/source-tests-windows.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: 95cae1017aa7254fa3de37a08dc7ffa4932b8d16
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pytest PySide6-Essentials cryptography pywin32 opencv-python-headless numpy pillow pikepdf pypdfium2 pypdf reportlab
+      - env:
+          QT_QPA_PLATFORM: windows      # the real clipboard
+        run: python -X utf8 -m pytest -q --tb=no tests/test_key_maker.py tests/test_licensing.py
