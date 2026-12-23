@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: seniormohammed1995-hue/AboZainSCANNER
-          ref: b23bdaaddedec8fdd7876be98a33d1a0ae207277
+          ref: 4cbf16b03372c83d33d3451e83e4afe8a0f26195
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           persist-credentials: false
       - uses: actions/setup-python@v5
