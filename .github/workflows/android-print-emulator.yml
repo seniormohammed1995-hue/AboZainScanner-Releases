@@ -45,7 +45,7 @@ jobs:
           path: base
           persist-credentials: false
       - if: matrix.code == 'old'
-        run: rm -rf src/android/app/src/main && cp -r base/android/app/src/main src/android/app/src/main
+        run: rm -rf src/android/app/src/main && cp -r base/android/app/src/main src/android/app/src/main && rm -rf src/android/app/src/androidTest/java/com/zaindev/zainscanner/backup
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
