@@ -1,5 +1,5 @@
 {
-  "source_ref": "claude/project-thread-y71zva",
+  "source_ref": "claude/android-pcl-crash-1798151896",
   "base_ref": "4159a5d52dad7584a5e1df8b6892faecbee33b45",
-  "note": "0.4.6: after approval, small fixes"
+  "note": "0.4.5: PCL photo page crash fix (PR 84)"
 }
