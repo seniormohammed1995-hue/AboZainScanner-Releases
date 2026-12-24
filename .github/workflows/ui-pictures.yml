@@ -1,0 +1,39 @@
+# Pictures of the app's windows on real Windows, from two source commits (before / after). The log
+# is the only output that can be read from outside, so the pictures are printed as base64.
+name: ui-pictures
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/ui-pictures.yml", ".github/scripts/ui-pictures.py"]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: before, ref: f35caa6e2f6a8ff175c1f7d3b11138902b696427 }
+          - { name: after, ref: 6f8f0e333e910550a30826ee9305548dfaeb94ca }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: ${{ matrix.ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: src
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q --require-hashes --only-binary=:all: -r src/locks/win64.txt
+          pip install -q pytest
+      - shell: pwsh
+        run: |
+          foreach ($l in "ar", "en") { python -X utf8 .github/scripts/ui-pictures.py src out $l }
+          Get-ChildItem out -Filter *.png | ForEach-Object { Write-Host "PIC $($_.BaseName) $([Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)))" }
+          if (Test-Path src/tests/test_button_labels.py) { cd src; python -X utf8 -m pytest -q --tb=no tests/test_button_labels.py }
