@@ -12,8 +12,8 @@ concurrency:
   group: phone-link-android
   cancel-in-progress: true
 env:
-  SOURCE_REF: 07d06c2df59e2a797c6e28d95daf02051fc64d9e
-  ANDROID_REF: 896549403a4eacf55deb3a9e620e1b8079baa696
+  SOURCE_REF: 714c50b37496d32e03712cfaa992e4de53a97578
+  ANDROID_REF: 95ac6286859c3b862f6573c39d9bbe0223ccb74e
 jobs:
   app:
     runs-on: ubuntu-latest
@@ -83,10 +83,10 @@ jobs:
           $adb install -r src/android/app/build/outputs/apk/debug/app-debug.apk > /dev/null
           $adb install -r src/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > /dev/null
           $adb logcat -c
-          $adb shell am instrument -w -e class com.zaindev.zainscanner.link.LinkOnEmulatorTest com.zaindev.zainscanner.test/androidx.test.runner.AndroidJUnitRunner > out.txt 2>&1 || true
+          $adb shell am instrument -w -e computer yes -e class com.zaindev.zainscanner.link.LinkOnEmulatorTest#${{ matrix.api == 24 && 'mobile_data_is_refused_and_old_android_can_send' || 'pair_send_and_follow_the_changes' }} com.zaindev.zainscanner.test/androidx.test.runner.AndroidJUnitRunner > out.txt 2>&1 || true
           $adb pull /sdcard/Android/data/com.zaindev.zainscanner/files shots > /dev/null 2>&1 || true
           ok=1; grep -q "^OK (1 test)" out.txt && echo "RESULT emulator ${{ matrix.api }} PASS" || ok=0
-          if [ $ok = 0 ]; then echo "RESULT emulator ${{ matrix.api }} FAIL"; head -30 out.txt; $adb logcat -d -b crash | tail -30; $adb logcat -d | grep -E "ZainLink|zainscanner.*(Error|Exception)" | tail -20; tail -20 bridge.log; fi
+          if [ $ok = 0 ]; then echo "RESULT emulator ${{ matrix.api }} FAIL"; head -30 out.txt; $adb logcat -d -b crash | tail -30; $adb logcat -d | grep -E "ZainLink|zainscanner.*(Error|Exception)" | cut -c1-300 | tail -20; tail -20 bridge.log; fi
           pip install -q pillow
           for f in shots/*.png; do [ "${{ matrix.api }}" = 34 ] || [ $ok = 0 ] || continue; python -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((720,1400));b=io.BytesIO();i.save(b,'JPEG',quality=80);print('PIC',sys.argv[1].split('/')[-1],base64.b64encode(b.getvalue()).decode())" "$f"; done
           [ $ok = 1 ]

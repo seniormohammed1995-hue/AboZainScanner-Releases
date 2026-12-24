@@ -11,7 +11,7 @@ concurrency:
   group: phone-link-windows
   cancel-in-progress: true
 env:
-  SOURCE_REF: 02c34143270e210f22cd608ce078b976a2a26d8b
+  SOURCE_REF: 714c50b37496d32e03712cfaa992e4de53a97578
   PYTHONUTF8: "1"
 
 jobs:
