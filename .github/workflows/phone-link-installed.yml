@@ -1,0 +1,74 @@
+# Phone -> PC photos (source PR 55) in the INSTALLED test copy, per-user install, with the Windows
+# firewall question. "source" is the fast rehearsal. Nothing of the private source or the installer is uploaded.
+name: phone-link-installed
+on:
+  push:
+    branches: ["claude/project-thread-sdee6k"]
+    paths: [".github/workflows/phone-link-installed.yml", ".github/scripts/phone-installed/**"]
+permissions:
+  contents: read
+concurrency:
+  group: phone-link-installed
+  cancel-in-progress: true
+env:
+  SOURCE_REF: 473047e44d94824a1095ebcd9fab91f0062047a4
+  PYTHONUTF8: "1"
+  PHONE_IMAGE: mcr.microsoft.com/windows/nanoserver:ltsc2025
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix: {kind: [source, installed]}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: ci}
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.SOURCE_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          python -m pip install -q --require-hashes --only-binary=:all: -r src/locks/win64.txt
+          python -m venv drv
+          drv\Scripts\python -m pip install -q pywinauto pillow opencv-python-headless numpy psutil
+          docker pull -q $env:PHONE_IMAGE
+          npm init -y > $null
+          npm i --silent playwright
+          npx playwright install chromium > $null
+          Copy-Item ci\.github\scripts\phone-link\phone.js .
+      - name: build and install for this user only
+        if: matrix.kind == 'installed'
+        shell: pwsh
+        run: |
+          python -m pip install -q --require-hashes -r src/locks/nuitka.txt
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress | Out-Null }
+          $env:ZAIN_TEST_LABEL = "PR 55 CI"
+          Push-Location src
+          python build_exe.py setup --test *> ..\build.log
+          if ($LASTEXITCODE) { "build failed"; Get-Content ..\build.log -Tail 5; exit 1 }
+          Pop-Location
+          $setup = (Get-ChildItem src\dist\*Setup*.exe | Select-Object -First 1).FullName
+          # a silent install opens the app at the end, so wait for the installer only
+          $p = Start-Process $setup -ArgumentList "/VERYSILENT", "/CURRENTUSER", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(180000)) { "installer still running"; exit 1 }
+          "installer exit code $($p.ExitCode)"
+          Start-Sleep 12
+          Get-Process ZainScannerTest -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+      - shell: pwsh
+        timeout-minutes: 10
+        run: |
+          Set-NetFirewallProfile -All -Enabled True -DefaultInboundAction Block -NotifyOnListen True -AllowUserApps True
+          $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object InterfaceAlias -like "*nat*" | Select-Object -First 1).IPAddress
+          if ("${{ matrix.kind }}" -eq "source") {
+            $dir = "$env:LOCALAPPDATA\Programs\CI Python"
+            Copy-Item (Split-Path (Get-Command python).Source) $dir -Recurse
+            Set-Content src\openscan\_edition.py 'EDITION = "test"'      # its start-up sends nothing
+            $cmd = @("$dir\python.exe", "$PWD\src\main.py")
+          } else {
+            $cmd = @((Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter ZainScannerTest.exe | Select-Object -First 1).FullName)
+            "installed in: $((Split-Path $cmd[0]).Replace($env:USERPROFILE, '%USERPROFILE%'))" }
+          drv\Scripts\python ci\.github\scripts\phone-installed\drive.py $ip "$PWD\src\samples\document_photo.jpg" "$PWD\src\samples\id_front.jpg" -- @cmd
+          exit $LASTEXITCODE
