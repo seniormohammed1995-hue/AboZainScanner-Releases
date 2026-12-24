@@ -1,10 +1,15 @@
 # Unit tests + the real system chooser on an emulator, for the Android «default PDF app» branch.
 # Publishes nothing. The source is checked out with the read-only token and never uploaded.
+# Screens go to the log as small pictures.
 name: default-pdf-android-check
 on:
   push:
     branches: ["claude/project-thread-2v9rox"]
     paths: [".github/workflows/default-pdf-android-check.yml"]
+concurrency:
+  group: default-pdf-android-check
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
