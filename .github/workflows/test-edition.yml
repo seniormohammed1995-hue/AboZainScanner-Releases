@@ -170,7 +170,13 @@ jobs:
       - run: |
           python -m pip install --require-hashes --only-binary=:all: -r locks/win64.txt
           python -m pip install pytest
-      - run: python -m pytest -q tests/test_qr_text_export.py tests/test_button_labels.py tests/test_button_rows.py tests/test_ocr_accuracy.py tests/test_ocr_order.py
+      - run: python -m pytest -q tests/test_qr_text_export.py tests/test_ocr_accuracy.py tests/test_ocr_order.py tests/test_translate.py tests/test_translate_ui.py
+      - name: Button names, with the fonts and windows of Windows itself
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          Remove-Item Env:QT_QPA_PLATFORM
+          python -m pytest -q -rs tests/test_button_labels.py tests/test_button_rows.py
 
   # Installed on a clean Windows next to the official app, then opened
   open-installed:
@@ -203,6 +209,21 @@ jobs:
           path: setup
       - shell: pwsh
         run: ./.github/scripts/read-in-test-copy.ps1 -Setup (Get-ChildItem setup -Recurse -Filter *Setup*.exe | Select-Object -First 1).FullName
+
+  # «ترجمة» in the installed copy: downloads the engine and translates a small PDF
+  translate-installed:
+    needs: [request, windows]
+    if: ${{ needs.request.outputs.variant == '' }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-windows
+          path: setup
+      - shell: pwsh
+        run: ./.github/scripts/translate-in-test-copy.ps1 -Setup (Get-ChildItem setup -Recurse -Filter *Setup*.exe | Select-Object -First 1).FullName
 
   android:
     needs: request
