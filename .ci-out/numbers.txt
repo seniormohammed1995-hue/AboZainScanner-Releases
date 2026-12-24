@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "D:\a\AboZainScanner-Releases\AboZainScanner-Releases\.github\scripts\french-spanish\numbers.py", line 2, in <module>
+    import json,random,cv2,numpy as np
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\cv2\__init__.py", line 11, in <module>
+    import numpy
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\numpy\__init__.py", line 125, in <module>
+    from numpy.__config__ import show_config
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\numpy\__config__.py", line 4, in <module>
+    from numpy._core._multiarray_umath import (
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\numpy\_core\__init__.py", line 70, in <module>
+    from . import numerictypes as nt
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\site-packages\numpy\_core\numerictypes.py", line 79, in <module>
+    import numbers
+  File "D:\a\AboZainScanner-Releases\AboZainScanner-Releases\.github\scripts\french-spanish\numbers.py", line 39, in <module>
+    from openscan.core import ocr
+  File "D:\a\AboZainScanner-Releases\AboZainScanner-Releases\src\openscan\core\__init__.py", line 2, in <module>
+    from .document_detector import auto_crop, detect_document, four_point_transform, full_image_corners, order_points
+  File "D:\a\AboZainScanner-Releases\AboZainScanner-Releases\src\openscan\core\document_detector.py", line 706, in <module>
+    _TREES = [tuple(np.asarray(v) for v in t) for t in _CM.TREES]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\AboZainScanner-Releases\AboZainScanner-Releases\src\openscan\core\document_detector.py", line 706, in <genexpr>
+    _TREES = [tuple(np.asarray(v) for v in t) for t in _CM.TREES]
+                    ^^^^^^^^^^
+AttributeError: partially initialized module 'numpy' has no attribute 'asarray' (most likely due to a circular import)
