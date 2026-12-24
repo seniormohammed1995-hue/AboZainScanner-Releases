@@ -47,11 +47,9 @@ jobs:
             adb shell am instrument -w -e class com.zaindev.zainscanner.core.DefaultPdfTest com.zaindev.zainscanner.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
             mkdir -p shots; adb pull /sdcard/Android/data/com.zaindev.zainscanner/files/dp shots/ || true
             grep -q "^OK (" result.txt
-      - uses: actions/upload-artifact@v4
+      - name: Screenshots, small, in the log (emulator with test files only)
         if: always()
-        with:
-          name: android-shots-${{ matrix.api }}
-          path: |
-            shots
-            result.txt
-          retention-days: 2
+        run: |
+          for f in $(find shots -name '*.png' | sort); do
+            convert "$f" -resize 420x -quality 60 /tmp/s.jpg && echo "SHOT $(basename $f) $(base64 -w0 /tmp/s.jpg)"
+          done
