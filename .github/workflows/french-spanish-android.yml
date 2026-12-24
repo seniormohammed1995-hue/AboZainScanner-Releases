@@ -1,0 +1,90 @@
+# Builds the Android app with French and Spanish and tries it on an emulator. The private source is checked
+# out with the read-only token; only results and pictures of the app's own screens (made-up papers) come back.
+name: french-spanish-android
+on:
+  push:
+    branches: ["claude/project-thread-evyprz"]
+    paths: [".github/workflows/french-spanish-android.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: french-spanish-android
+  cancel-in-progress: true
+env:
+  ANDROID_REF: f4d8bf2150bb243651abfc8e014e332424a9dd84
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.ANDROID_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Google's Maven Central mirror first
+        run: |
+          mkdir -p out; D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
+          cat > "$D/mirror.gradle" <<'G'
+          beforeSettings { s ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              s.pluginManagement.repositories { maven { url = mirror } }
+              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
+          }
+          G
+      - name: Build, unit tests, bundle
+        working-directory: src/android
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon -q bundleRelease -Pzs.track=closed -Pzs.unsigned=true > bundle.txt 2>&1 || { echo "bundle failed" | tee -a ../../out/build.txt; tail -20 bundle.txt | tee -a ../../out/build.txt; }
+          unzip -l app/build/outputs/bundle/release/*.aab | grep -E "traineddata|\.aab" >> ../../out/build.txt; ls -l app/build/outputs/bundle/release/ >> ../../out/build.txt || true
+          sed -i 's/abiFilters += listOf(/&"x86_64", /' app/build.gradle.kts
+          ./gradlew --no-daemon -q assembleDebug assembleDebugAndroidTest testDebugUnitTest > debug.txt 2>&1 || { grep -vE "^w:" debug.txt | tail -40 | cut -c1-400 | tee -a ../../out/build.txt; find app/build/test-results -name '*.xml' 2>/dev/null | xargs -r grep -h -A3 "<failure" | cut -c1-300 | head -40 | tee -a ../../out/build.txt; exit 1; }
+          python3 - <<'P' | tee -a ../../out/build.txt
+          import glob,re
+          t=[0]*4
+          for x in glob.glob('app/build/test-results/testDebugUnitTest/*.xml'):
+              t=[a+int(b) for a,b in zip(t,re.search(r'tests="(\d+)" skipped="(\d+)" failures="(\d+)" errors="(\d+)"',open(x).read()).groups())]
+          print('unit tests, skipped, failed, errors',t)
+          P
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-34;google_apis;x86_64"
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          yes | "$SDK/sdkmanager" --install emulator platform-tools "$I" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n t -k "$I" -d pixel_2 > /dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; exit 1; }
+      - name: The app
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"
+          $adb shell wm density 480                    # 360 dp wide, the usual phone
+          $adb install -r src/android/app/build/outputs/apk/debug/app-debug.apk > /dev/null
+          $adb install -r src/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > /dev/null
+          $adb shell pm grant com.zaindev.zainscanner android.permission.CAMERA || true
+          $adb logcat -c
+          $adb shell am instrument -w -e class com.zaindev.zainscanner.LanguagesTest com.zaindev.zainscanner.test/androidx.test.runner.AndroidJUnitRunner > out/emulator.txt 2>&1 || true
+          grep -q "^OK" out/emulator.txt || { $adb logcat -d -b crash | tail -30 >> out/emulator.txt; }
+          $adb pull /sdcard/Android/data/com.zaindev.zainscanner/files/languages pics > /dev/null 2>&1 || true
+          pip install -q pillow
+          python - <<'P'
+          import glob
+          from PIL import Image
+          for lang in ('fr','es','en','ar'):
+              f=sorted(glob.glob(f'pics/{lang}-*.png'))
+              for k in range(0,len(f),12):
+                  part=[Image.open(x).convert('RGB') for x in f[k:k+12]]
+                  for i in part: i.thumbnail((420,900))
+                  s=Image.new('RGB',(6*430,2*840),'#888')
+                  for n,i in enumerate(part): s.paste(i,(n%6*430,n//6*840))
+                  s.save(f'out/{lang}-{k//12}.jpg',quality=82); print(lang,[x.split('/')[-1] for x in f[k:k+12]])
+          P
+      - if: always()
+        run: |
+          rm -rf src pics emu.log
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          mkdir -p .ci-out/android; cp -r out/. .ci-out/android/; git add -f .ci-out/android; git commit -qm "Results from the emulator"
+          git pull -q --rebase origin claude/project-thread-evyprz && git push -q origin HEAD:refs/heads/claude/project-thread-evyprz
