@@ -35,7 +35,7 @@ $font = New-Object System.Drawing.Font "Arial", 50, ([System.Drawing.FontStyle]:
 $text = "عقد توريد أدوات مكتبية", "تحرر هذا العقد يوم الأحد الموافق 14/06/2026 بين الطرفين الآتيين",
   "قيمة العقد 128,450 جنيه تسدد منها دفعة مقدمة قدرها 32,175 جنيه", "يلتزم المورد بالتسليم خلال 45 يوما من تاريخ التوقيع",
   "غرامة التأخير 750 جنيه عن كل يوم بحد أقصى 10% من القيمة", "رقم أمر التوريد 20267731 والهاتف 01000000123"
-Page "text" { param($g) $y = 300; foreach ($t in $text) { $g.DrawString($t, $font, "Black", 2250, $y, $rtl); $y += 130 } }
+Page "text" { param($g) $y = 300; foreach ($t in $text) { $g.DrawString($t, $font, [System.Drawing.Brushes]::Black, 2250, $y, $rtl); $y += 130 } }
 $rows = @("م", "الصنف", "الكمية", "السعر", "الإجمالي"), @("1", "ورق تصوير", "120", "185", "22,200"), @("2", "أقلام جافة", "350", "12", "4,200"),
   @("3", "ملفات بلاستيك", "275", "36", "9,900"), @("4", "حبر طابعة", "18", "1,640", "29,520"), @("5", "دفاتر", "96", "58", "5,568")
 $cols = 2250, 2100, 1450, 1100, 750, 250
@@ -43,7 +43,7 @@ Page "table" { param($g)
   $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::Black), 4
   for ($r = 0; $r -le $rows.Count; $r++) { $g.DrawLine($pen, 250, 400 + 120 * $r, 2250, 400 + 120 * $r) }
   foreach ($c in $cols) { $g.DrawLine($pen, $c, 400, $c, 400 + 120 * $rows.Count) }
-  for ($r = 0; $r -lt $rows.Count; $r++) { for ($c = 0; $c -lt 5; $c++) { $g.DrawString($rows[$r][$c], $font, "Black", $cols[$c] - 25, 430 + 120 * $r, $rtl) } }
+  for ($r = 0; $r -lt $rows.Count; $r++) { for ($c = 0; $c -lt 5; $c++) { $g.DrawString($rows[$r][$c], $font, [System.Drawing.Brushes]::Black, $cols[$c] - 25, 430 + 120 * $r, $rtl) } }
 }
 $truth = @{ text = "14/06/2026", "128,450", "32,175", "45", "750", "10", "20267731", "01000000123"
             table = "120", "185", "22,200", "350", "12", "4,200", "275", "36", "9,900", "18", "1,640", "29,520", "96", "58", "5,568" }
