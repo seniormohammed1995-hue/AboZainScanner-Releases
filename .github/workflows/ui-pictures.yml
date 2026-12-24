@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before, ref: 5e10a37829b99de8ec7a6dc6cc4a5ab29d5af39c }
-          - { name: after, ref: 8511b52f2b2e547137a770d6c4f086a26b73755c }
+          - { name: before, ref: 89693ef1c52be5e377451f8eb1a0223d94a2abd6 }
+          - { name: after, ref: 62915c355a8319fc9afb0ef9a4070ec98f408e14 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -38,3 +38,4 @@ jobs:
           Get-ChildItem out -Filter *.png | ForEach-Object { Write-Host "PIC $($_.BaseName) $([Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)))" }
           if (Test-Path src/tests/test_button_labels.py) { cd src; python -X utf8 -m pytest -q --tb=no tests/test_button_labels.py }
           if (Test-Path tests/test_button_rows.py) { python -X utf8 -m pytest -q -rs --tb=short tests/test_button_rows.py }
+          if (Test-Path tests/test_text_box.py) { python -X utf8 -m pytest -q -rs --tb=short tests/test_text_box.py tests/test_ocr_accuracy.py }

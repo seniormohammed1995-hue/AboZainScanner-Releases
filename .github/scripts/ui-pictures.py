@@ -24,6 +24,10 @@ for W, H in ((1366, 728), (1920, 1040)):
     snap(f"{lang}_{H}_home")
     navs = [b for b in w.findChildren(QToolButton) if b.objectName() == "nav" and b.isVisible()]
     print(lang, w.width(), w.height(), "nav height", sorted({b.height() for b in navs}), "wanted", sorted({b.sizeHint().height() for b in navs}), "font line", navs[0].fontMetrics().height(), flush=True)
+w.resize(1366, 728); w._switch(w.pages.index(w.ocr_tab))
+w.ocr_tab.text.setLayoutDirection(Qt.RightToLeft)       # an Arabic page
+w.ocr_tab.text.setPlainText("نسبة الخصم ١٥% من قيمة الفاتورة\nالدفعة المقدمة 32,175 جنيه عند التوقيع\nPayment terms: 45 days\n120   185   22,200")
+snap(f"{lang}_text")
 w.open_viewer([pdf]); snap(f"{lang}_pdf")
 v = w.findChild(__import__("openscan.gui.pdf_viewer", fromlist=["x"]).PdfViewerWindow)
 v.ribbon.set_tab("edit"); snap(f"{lang}_pdf_edit")
