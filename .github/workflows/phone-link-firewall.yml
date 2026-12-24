@@ -1,0 +1,74 @@
+# The Windows firewall question for the phone -> PC photos (source PR 55): what it says, and what the
+# phone gets after «Allow» and after «Cancel». Nothing of the private source is uploaded.
+name: phone-link-firewall
+on:
+  push:
+    branches: ["claude/project-thread-sdee6k"]
+    paths: [".github/workflows/phone-link-firewall.yml", ".github/scripts/phone-firewall/**"]
+permissions:
+  contents: read
+concurrency:
+  group: phone-link-firewall
+  cancel-in-progress: true
+env:
+  SOURCE_REF: 473047e44d94824a1095ebcd9fab91f0062047a4
+  PYTHONUTF8: "1"
+  PHONE_IMAGE: mcr.microsoft.com/windows/nanoserver:ltsc2025
+jobs:
+  question:
+    strategy:
+      fail-fast: false
+      matrix: {answer: [allow, cancel]}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: ci}
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.SOURCE_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: |
+          python -m pip install -q --require-hashes --only-binary=:all: -r src/locks/win64.txt
+          python -m venv drv
+          drv\Scripts\python -m pip install -q pywinauto pillow
+          docker pull -q $env:PHONE_IMAGE
+      - shell: pwsh
+        run: |
+          Set-NetFirewallProfile -All -Enabled True -DefaultInboundAction Block -NotifyOnListen True -AllowUserApps True
+          $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object InterfaceAlias -like "*nat*" | Select-Object -First 1).IPAddress
+          $dir = "$env:LOCALAPPDATA\Programs\CI Python"
+          Copy-Item (Split-Path (Get-Command python).Source) $dir -Recurse
+          $exe = "$dir\python.exe"
+          function Listen($name) {
+            $out = "$PWD\out-$name"; New-Item -ItemType Directory -Force $out | Out-Null
+            $script:app = Start-Process $exe -ArgumentList "..\ci\.github\scripts\phone-link\app.py", $out, 0, $ip -WorkingDirectory src -PassThru
+            for ($i = 0; $i -lt 60 -and -not (Test-Path "$out\url"); $i++) { Start-Sleep 1 }
+            Start-Sleep 5
+            $script:url = (Get-Content "$out\url").Split("#")[0]; $script:out = $out }
+          function Look($step) {
+            "== $step"
+            Get-NetFirewallApplicationFilter -Program $exe -ErrorAction SilentlyContinue | Get-NetFirewallRule | ForEach-Object {
+              $p = ($_ | Get-NetFirewallPortFilter).Protocol; "   rule: $($_.Direction) | $($_.Action) | $($_.Profile) | $p" }
+            $code = docker run --rm $env:PHONE_IMAGE curl.exe -s -o NUL -m 8 -w "%{http_code}" $script:url
+            "   phone gets: $code   (200 = page opens, 000 = blocked)" }
+          Listen "first"
+          drv\Scripts\python ci\.github\scripts\phone-firewall\prompt.py look
+          Look "question on the screen, not answered"
+          drv\Scripts\python ci\.github\scripts\phone-firewall\prompt.py ${{ matrix.answer }}
+          Look "after ${{ matrix.answer }}, same QR code"
+          Set-Content "$out\sent" x; $app.WaitForExit(20000) | Out-Null
+          Listen "second"
+          drv\Scripts\python ci\.github\scripts\phone-firewall\prompt.py look
+          Look "the app opened again later"
+          if ("${{ matrix.answer }}" -eq "cancel") {
+            # what ticking the app in «Allow an app through the firewall» does
+            Get-NetFirewallApplicationFilter -Program $exe | Get-NetFirewallRule | Set-NetFirewallRule -Action Allow
+            Look "ticked in the allowed apps list" }
+          # may a normal user (no admin) open the firewall for the app?
+          $pw = "Ci-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "!"
+          net user cinormal $pw /add | Out-Null
+          $cred = New-Object pscredential "cinormal", (ConvertTo-SecureString $pw -AsPlainText -Force)
+          $p = Start-Process netsh -ArgumentList 'advfirewall firewall add rule name=ci-user dir=in action=allow program="C:\x.exe"' -Credential $cred -WorkingDirectory C:\ -Wait -PassThru
+          "normal user adding a rule: exit code $($p.ExitCode), rule exists: $([bool](Get-NetFirewallRule -DisplayName ci-user -ErrorAction SilentlyContinue))"
+          exit 0
