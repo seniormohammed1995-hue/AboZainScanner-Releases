@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 62b06a15a7e9b2d0d058cbfbae913ebb7da030ab, path: new, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 39e93becfea3c0eab4f284509b3b60b382a09e83, path: new, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/checkout@v4
         with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 65688bd67d80e0a2431c805069ebb967d89b36b5, path: old, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/setup-python@v5
