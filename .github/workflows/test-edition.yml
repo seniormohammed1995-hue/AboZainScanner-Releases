@@ -170,7 +170,7 @@ jobs:
       - run: |
           python -m pip install --require-hashes --only-binary=:all: -r locks/win64.txt
           python -m pip install pytest
-      - run: python -m pytest -q tests/test_qr_text_export.py
+      - run: python -m pytest -q tests/test_qr_text_export.py tests/test_button_labels.py tests/test_button_rows.py tests/test_ocr_accuracy.py tests/test_ocr_order.py
 
   # Installed on a clean Windows next to the official app, then opened
   open-installed:
@@ -188,6 +188,21 @@ jobs:
         run: |
           curl.exe -L --fail --retry 3 -o official.exe "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v1.15.0/ZainScanner-Setup-1.15.0.exe"
           ./.github/scripts/open-test-copy.ps1 -Setup (Get-ChildItem setup -Recurse -Filter *Setup*.exe | Select-Object -First 1).FullName -Official official.exe
+
+  # The text engine inside the installer: does the installed copy read Arabic with it?
+  read-installed:
+    needs: [request, windows]
+    if: ${{ needs.request.outputs.variant == '' }}
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: test-windows
+          path: setup
+      - shell: pwsh
+        run: ./.github/scripts/read-in-test-copy.ps1 -Setup (Get-ChildItem setup -Recurse -Filter *Setup*.exe | Select-Object -First 1).FullName
 
   android:
     needs: request

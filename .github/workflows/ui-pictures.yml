@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: before, ref: f35caa6e2f6a8ff175c1f7d3b11138902b696427 }
-          - { name: after, ref: 3f460400b464450fc6332cbe6d6e94c662aa8a43 }
+          - { name: before, ref: 5e10a37829b99de8ec7a6dc6cc4a5ab29d5af39c }
+          - { name: after, ref: de80aeec713f6dac4750227a08795caa13d46356 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -37,3 +37,4 @@ jobs:
           foreach ($l in "ar", "en") { python -X utf8 .github/scripts/ui-pictures.py src out $l }
           Get-ChildItem out -Filter *.png | ForEach-Object { Write-Host "PIC $($_.BaseName) $([Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)))" }
           if (Test-Path src/tests/test_button_labels.py) { cd src; python -X utf8 -m pytest -q --tb=no tests/test_button_labels.py }
+          if (Test-Path tests/test_button_rows.py) { python -X utf8 -m pytest -q --tb=short tests/test_button_rows.py }
