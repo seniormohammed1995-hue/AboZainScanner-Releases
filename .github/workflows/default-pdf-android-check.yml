@@ -55,6 +55,5 @@ jobs:
       - name: Screenshots, small, in the log (emulator with test files only)
         if: always()
         run: |
-          for f in $(find shots -name '*.png' | sort); do
-            convert "$f" -resize 420x -quality 60 /tmp/s.jpg && echo "SHOT $(basename $f) $(base64 -w0 /tmp/s.jpg)"
-          done
+          pip install -q pillow
+          python -c "import glob,io,base64,os;from PIL import Image;[(im:=Image.open(f).convert('RGB'),im.thumbnail((420,940)),b:=io.BytesIO(),im.save(b,'JPEG',quality=60),print('SHOT',os.path.basename(f),base64.b64encode(b.getvalue()).decode())) for f in sorted(glob.glob('shots/**/*.png',recursive=True))]"
