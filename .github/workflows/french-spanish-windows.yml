@@ -34,7 +34,7 @@ jobs:
         run: cd src && python -m pytest -q --tb=short -p no:cacheprovider tests/test_ocr_latin.py tests/test_long_names.py tests/test_i18n.py tests/test_ocr_accuracy.py tests/test_page_grid.py 2>&1 | tail -60 | cut -c1-600 | tee ../out/tests.txt
         env: {QT_QPA_PLATFORM: windows}
       - if: always()
-        run: python .github/scripts/french-spanish/numbers.py 2>&1 | tail -30 | tee out/numbers.txt
+        run: python .github/scripts/french-spanish/measure_numbers.py 2>&1 | tail -30 | tee out/numbers.txt
       - if: always()
         run: |
           cd src
@@ -54,4 +54,4 @@ jobs:
         run: |
           rm -rf src
           git config user.name ci; git config user.email ci@users.noreply.github.com
-          mkdir -p .ci-out; cp -r out/. .ci-out/; git add -f .ci-out; git commit -qm "Results from Windows"; git push -q origin HEAD:refs/heads/claude/project-thread-evyprz
+          mkdir -p .ci-out; cp -r out/. .ci-out/; git add -f .ci-out; git commit -qm "Results from Windows"; git pull -q --rebase origin claude/project-thread-evyprz; git push -q origin HEAD:refs/heads/claude/project-thread-evyprz
