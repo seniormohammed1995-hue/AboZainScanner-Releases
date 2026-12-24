@@ -1,0 +1,121 @@
+# Tries the phone -> PC photos (source PR 55) on Windows. The source is private: it is checked out with
+# the read-only SOURCE_REPO_TOKEN, nothing built or read from it is uploaded, only pictures and counts.
+name: phone-link-windows
+on:
+  push:
+    branches: ["claude/project-thread-sdee6k"]
+    paths: [".github/workflows/phone-link-windows.yml", ".github/scripts/phone-link/**"]
+permissions:
+  contents: read
+concurrency:
+  group: phone-link-windows
+  cancel-in-progress: true
+env:
+  SOURCE_REF: 473047e44d94824a1095ebcd9fab91f0062047a4
+  PYTHONUTF8: "1"
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {lock: win64, python: "3.12", arch: x64}
+          - {lock: win32, python: "3.10", arch: x86}
+          - {lock: win7, python: "3.8", arch: x86}
+    name: tests ${{ matrix.lock }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.SOURCE_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}"}
+      - run: |
+          python -m pip install -q --require-hashes --only-binary=:all: -r locks/${{ matrix.lock }}.txt
+          python -m pip install -q pytest
+      - run: python -m pytest -q --tb=line -p no:cacheprovider tests/test_phone_link.py
+        env: {QT_QPA_PLATFORM: windows}
+
+  browsers:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: ci}
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.SOURCE_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install -q --require-hashes --only-binary=:all: -r src/locks/win64.txt
+      - run: |
+          npm init -y > $null
+          npm i --silent playwright
+          npx playwright install chromium webkit
+      - shell: pwsh
+        run: |
+          $fail = 0
+          $photos = @("$PWD\src\samples\document_photo.jpg", "$PWD\src\samples\id_front.jpg")
+          Copy-Item ci\.github\scripts\phone-link\phone.js .
+          foreach ($engine in "chromium", "webkit") {
+            $work = "$PWD\out\$engine"; New-Item -ItemType Directory -Force $work | Out-Null
+            $app = Start-Process python -ArgumentList "..\ci\.github\scripts\phone-link\app.py", $work, 2 -WorkingDirectory src -PassThru -NoNewWindow
+            $null = $app.Handle
+            node phone.js $work $engine @photos
+            if ($LASTEXITCODE) { $fail = 1 }
+            $app.WaitForExit(30000) | Out-Null
+            "app exit code $($app.ExitCode)"
+            if ($app.ExitCode -ne 0) { $fail = 1 }
+            Remove-Item "$work\url" -ErrorAction SilentlyContinue
+          }
+          exit $fail
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: browser-pictures, path: "out/**/*.png", retention-days: 3}
+
+  # Fast look at the firewall: Python itself, copied into the user's folder, runs the app's source
+  firewall-source:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env: {PHONE_IMAGE: "mcr.microsoft.com/windows/nanoserver:ltsc2025"}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: ci}
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.SOURCE_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install -q --require-hashes --only-binary=:all: -r src/locks/win64.txt
+      - run: docker pull -q $env:PHONE_IMAGE
+      - shell: pwsh
+        run: |
+          Get-ComputerInfo OsName, OsVersion | Format-List | Out-String | Write-Host
+          "whoami $(whoami), session $((Get-Process -Id $PID).SessionId)"
+          "as the runner has it:"; Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction, NotifyOnListen | Out-String | Write-Host
+          Set-NetFirewallProfile -All -Enabled True -DefaultInboundAction Block -NotifyOnListen True -AllowUserApps True
+          "as a home PC has it:"; Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction, NotifyOnListen | Out-String | Write-Host
+          Get-NetConnectionProfile | Format-Table InterfaceAlias, NetworkCategory | Out-String | Write-Host
+          $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object InterfaceAlias -like "*nat*" | Select-Object -First 1).IPAddress
+          "listening on $ip"
+          $home2 = "$env:LOCALAPPDATA\Programs\CI Python"
+          Copy-Item (Split-Path (Get-Command python).Source) $home2 -Recurse
+          $exe = "$home2\python.exe"
+          $out = "$PWD\out"; New-Item -ItemType Directory -Force $out | Out-Null
+          $check = "ci\.github\scripts\phone-link\firewall.ps1"
+          $app = Start-Process $exe -ArgumentList "..\ci\.github\scripts\phone-link\app.py", $out, 0, $ip -WorkingDirectory src -PassThru -NoNewWindow
+          for ($i = 0; $i -lt 60 -and -not (Test-Path "$out\url"); $i++) { Start-Sleep 1 }
+          $url = (Get-Content "$out\url").Split("#")[0]
+          Start-Sleep 5
+          & $check -Exe $exe -Url $url -Out $out -Step "1-just-opened"
+          "windows on the screen:"; Get-Process | Where-Object MainWindowTitle | ForEach-Object { "   $($_.ProcessName): $($_.MainWindowTitle)" }
+          Get-NetFirewallApplicationFilter -Program $exe -ErrorAction SilentlyContinue | Get-NetFirewallRule | Remove-NetFirewallRule
+          New-NetFirewallRule -DisplayName ci-allow -Direction Inbound -Action Allow -Program $exe -Profile Any | Out-Null
+          & $check -Exe $exe -Url $url -Out $out -Step "2-allowed"
+          New-NetFirewallRule -DisplayName ci-refused -Direction Inbound -Action Block -Program $exe -Profile Any | Out-Null
+          & $check -Exe $exe -Url $url -Out $out -Step "3-refused-before"
+          Set-Content "$out\sent" x
+          $app.WaitForExit(20000) | Out-Null
+          Remove-Item "$out\url" -ErrorAction SilentlyContinue
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: firewall-source-pictures, path: "out/*.png", retention-days: 3}
