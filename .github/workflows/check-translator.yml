@@ -1,0 +1,23 @@
+# Installs a private TEST build from its draft on a clean Windows, opens a PDF, presses «ترجمة»,
+# downloads the engine with the app's own button and waits for the translated file.
+name: check-translator
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/check-test.json", ".github/workflows/check-translator.yml", ".github/scripts/translate-in-test-copy.ps1"]
+permissions:
+  contents: write    # only to see draft releases; nothing is written
+jobs:
+  translate:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = (Get-Content .github/check-test.json -Raw | ConvertFrom-Json).release
+          gh release download $tag -R $env:GITHUB_REPOSITORY -p "ZainScannerTest-Setup-*.exe" -D setup
+          if ($LASTEXITCODE) { exit 1 }
+          ./.github/scripts/translate-in-test-copy.ps1 -Setup (Get-ChildItem setup -Filter *.exe | Select-Object -First 1).FullName
