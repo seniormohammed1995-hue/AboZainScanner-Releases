@@ -67,7 +67,8 @@ jobs:
             Look "ticked in the allowed apps list" }
           # may a normal user (no admin) open the firewall for the app?
           $pw = "Ci-" + [guid]::NewGuid().ToString("N").Substring(0, 12) + "!"
-          net user cinormal $pw /add | Out-Null
+          New-LocalUser cinormal -Password (ConvertTo-SecureString $pw -AsPlainText -Force) | Out-Null
+          Add-LocalGroupMember -Group Users -Member cinormal -ErrorAction SilentlyContinue
           $cred = New-Object pscredential "cinormal", (ConvertTo-SecureString $pw -AsPlainText -Force)
           $p = Start-Process netsh -ArgumentList 'advfirewall firewall add rule name=ci-user dir=in action=allow program="C:\x.exe"' -Credential $cred -WorkingDirectory C:\ -Wait -PassThru
           "normal user adding a rule: exit code $($p.ExitCode), rule exists: $([bool](Get-NetFirewallRule -DisplayName ci-user -ErrorAction SilentlyContinue))"
