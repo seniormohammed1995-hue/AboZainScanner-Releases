@@ -1,0 +1,36 @@
+# Translates made-up scanned contracts on Windows with two versions of the PRIVATE source (before and
+# after the new text reading) and compares names, numbers and amounts. Checked out with the read-only
+# SOURCE_REPO_TOKEN. This log is public: only words of the invented contracts are printed, no code.
+name: scanned-translation
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/scanned-translation.yml", ".github/scripts/scanned-translation.py"]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 62b06a15a7e9b2d0d058cbfbae913ebb7da030ab, path: new, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 65688bd, path: old, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Windows Arabic reading
+        shell: pwsh
+        run: Add-WindowsCapability -Online -Name "Language.OCR~~~ar-SA~0.0.1.0" | Out-String | Write-Host
+      - run: pip install -q -r new/requirements.txt
+      - name: Engine, with the app's own download
+        run: python -c "import sys; sys.path.insert(0,'new'); from openscan.core.translate import models; models.root = lambda: 'models'; models.download(); print(models.missing())"
+      - run: python .github/scripts/scanned-translation.py new make scans
+      - name: Before (23 December)
+        run: python .github/scripts/scanned-translation.py old check scans models
+      - name: Now
+        if: always()
+        run: python .github/scripts/scanned-translation.py new check scans models
