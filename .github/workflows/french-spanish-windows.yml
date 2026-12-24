@@ -11,7 +11,7 @@ concurrency:
   group: french-spanish-windows
   cancel-in-progress: true
 env:
-  SOURCE_REF: 69514944e61945b7c61f0d0eae023b2d04c97e79
+  SOURCE_REF: 282702c23a346cc055ad8ad49ff26f71a013b9e9
   PYTHONUTF8: "1"
 jobs:
   windows:
@@ -28,10 +28,15 @@ jobs:
           python -m pip install -q --require-hashes --only-binary=:all: -r src/locks/win64.txt
           python -m pip install -q pytest
           mkdir -p out
-      - run: cd src && python -m pytest -q --tb=short -p no:cacheprovider tests/test_ocr_latin.py tests/test_long_names.py tests/test_i18n.py tests/test_ocr_accuracy.py tests/test_page_grid.py 2>&1 | tail -60 | cut -c1-600 | tee ../out/tests.txt
+      - shell: pwsh
+        run: Set-DisplayResolution -Width 1600 -Height 900 -Force
+      - if: always()
+        run: cd src && python -m pytest -q --tb=short -p no:cacheprovider tests/test_ocr_latin.py tests/test_long_names.py tests/test_i18n.py tests/test_ocr_accuracy.py tests/test_page_grid.py 2>&1 | tail -60 | cut -c1-600 | tee ../out/tests.txt
         env: {QT_QPA_PLATFORM: windows}
-      - run: python .github/scripts/french-spanish/numbers.py 2>&1 | tail -30 | tee out/numbers.txt
-      - run: |
+      - if: always()
+        run: python .github/scripts/french-spanish/numbers.py 2>&1 | tail -30 | tee out/numbers.txt
+      - if: always()
+        run: |
           cd src
           python - <<'P'
           import os, subprocess, sys
