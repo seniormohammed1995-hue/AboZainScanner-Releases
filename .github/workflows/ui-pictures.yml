@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - { name: before, ref: 89693ef1c52be5e377451f8eb1a0223d94a2abd6 }
-          - { name: after, ref: 62915c355a8319fc9afb0ef9a4070ec98f408e14 }
+          - { name: after, ref: 590a70ebaeb95ee02d1fe57951475d70afd2366b }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
