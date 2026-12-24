@@ -1,11 +1,14 @@
 param([Parameter(Mandatory)][string]$Setup)
 $ErrorActionPreference = "Stop"
-Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue
+Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue | Out-Null
 $p = Start-Process -FilePath $Setup -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER" -PassThru; $null = $p.Handle
 if (-not $p.WaitForExit(240000) -or $p.ExitCode) { Write-Error "setup failed"; exit 1 }
 Start-Sleep -Seconds 10
 Get-Process ZainScannerTest -ErrorAction SilentlyContinue | Stop-Process -Force
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type 'using System; using System.Runtime.InteropServices; public class Mouse {
+  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e); }'
 $UIA = [System.Windows.Automation.AutomationElement]
 
 $work = New-Item -ItemType Directory -Force "C:\zs-translate"
@@ -43,7 +46,9 @@ function Press($name, $seconds) {
     $b = Buttons | Where-Object { $_.Current.Name.Trim() -eq $name -and -not $_.Current.IsOffscreen } | Select-Object -First 1
     if ($b) {
       Write-Host "pressing '$name', enabled=$($b.Current.IsEnabled)"
-      $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+      $r = $b.Current.BoundingRectangle       # a real click: Invoke waits until the window it opens is closed
+      [void][Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 300
+      [Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
       return
     }
     Start-Sleep -Milliseconds 700
