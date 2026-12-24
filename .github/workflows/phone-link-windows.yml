@@ -11,7 +11,7 @@ concurrency:
   group: phone-link-windows
   cancel-in-progress: true
 env:
-  SOURCE_REF: 473047e44d94824a1095ebcd9fab91f0062047a4
+  SOURCE_REF: ef9bcb5b8275b72f37ba78946ade89d4c5563d92
   PYTHONUTF8: "1"
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
       - run: |
           python -m pip install -q --require-hashes --only-binary=:all: -r locks/${{ matrix.lock }}.txt
           python -m pip install -q pytest
-      - run: python -m pytest -q --tb=line -p no:cacheprovider tests/test_phone_link.py
+      - run: python -m pytest -q --tb=line -p no:cacheprovider tests/test_phone_link.py tests/test_link.py tests/test_phone_tab.py tests/test_settings_tabs.py
         env: {QT_QPA_PLATFORM: windows}
 
   browsers:
