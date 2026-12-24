@@ -1,0 +1,57 @@
+# Puts a finished test-edition run into its draft, when that run could not do it itself: GitHub does
+# not let a run make a release at a commit that changes a workflow file. Nothing is built or published.
+# Trigger: push .github/stage-test.json {"run_id": ..., "tag": "test-NN", "sha": "...", "label": "..."}
+name: stage-test
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/stage-test.json"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for k in run_id tag sha label; do echo "${k^^}=$(jq -r ".$k" .github/stage-test.json)" >> "$GITHUB_ENV"; done
+      - uses: actions/download-artifact@v4
+        with: { name: test-windows, path: out, run-id: "${{ env.RUN_ID }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: test-dist, path: newdist, run-id: "${{ env.RUN_ID }}", github-token: "${{ github.token }}" }
+      - name: Patch from the previous test build (only the files that changed)
+        env:
+          STEM: ZainScannerTest
+          PREFIX: test-
+        run: |
+          set -e
+          NEW=$(ls out/$STEM-files-*.json)
+          # patches from the last 3 test builds, so a skipped build still gets a small update
+          PREV_IDS=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=50" --jq "[.[] | select(.draft and (.tag_name|startswith(\"$PREFIX\"))) | {c: .created_at, a: [.assets[] | select(.name|test(\"^$STEM-files-.*json$\"))]} | select(.a|length>0)] | sort_by(.c) | .[-3:] | .[].a[0].id")
+          if [ -z "$PREV_IDS" ]; then echo "no previous file list: full installer only"; exit 0; fi
+          for PREV_ID in $PREV_IDS; do
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$PREV_ID" > prev.json
+          python3 - "$NEW" prev.json <<'PY'
+          import json, sys, zipfile, os
+          new = json.load(open(sys.argv[1], encoding="utf-8-sig")); old = json.load(open(sys.argv[2], encoding="utf-8-sig"))
+          if new["sha"] == old["sha"]:
+              print("same build as before: no patch"); sys.exit(0)
+          changed = [f for f, h in new["files"].items() if old["files"].get(f) != h]
+          deleted = [f for f in old["files"] if f not in new["files"]]
+          name = f"out/{os.environ['STEM']}-patch-{old['sha']}-to-{new['sha']}.zip"
+          with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              z.writestr("patch.json", json.dumps({"from": old["sha"], "to": new["sha"], "deleted": deleted}))
+              for f in changed:
+                  z.write(os.path.join("newdist", f), "files/" + f)
+          print(f"{len(changed)} changed, {len(deleted)} deleted, patch {os.path.getsize(name)/1e6:.1f} MB")
+          PY
+          done
+      - name: Draft release (only the owner sees it)
+        run: |
+          cd out && sha256sum * | tee SHA256SUMS.txt && cd ..
+          gh release create "$TAG" out/* -R "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "TEST edition — $LABEL (private, not for users)" \
+            --notes "Windows: $SHA. Installs next to the real app."
