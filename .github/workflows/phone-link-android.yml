@@ -12,8 +12,8 @@ concurrency:
   group: phone-link-android
   cancel-in-progress: true
 env:
-  SOURCE_REF: 785f24f8f579f4828c894d906116465c60c6360b
-  ANDROID_REF: 2a8e1e6e2a8f0fa4e7a1b6c19c969a33aea307e0
+  SOURCE_REF: f4854b4c04c8d4569bb25d0f9f36ae8d124a2f41
+  ANDROID_REF: 4974755c319c9c09333d79b98d91c6170c52d86e
 jobs:
   app:
     runs-on: ubuntu-latest
@@ -74,7 +74,8 @@ jobs:
           export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
           yes | "$SDK/sdkmanager" --install emulator platform-tools "$I" > /dev/null
           echo no | "$SDK/avdmanager" create avd -n t -k "$I" -d pixel_2 > /dev/null
-          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
+          pcenv/bin/python -c "import segno; segno.make('https://example.com/zain', error='m').save('$PWD/poster.png', scale=24, border=4)"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -camera-back virtualscene -virtualscene-poster wall="$PWD/poster.png" -virtualscene-poster table="$PWD/poster.png" -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; exit 1; }
       - name: The app and the computer together
         run: |
