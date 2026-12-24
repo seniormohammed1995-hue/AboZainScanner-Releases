@@ -1,0 +1,60 @@
+E     +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon forms', "
+E     +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon pages', "
+E     +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon pages', "
+E     +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon convert', "
+E     +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon convert', "
+E     +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon protect', "
+E     +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon protect', "
+E     +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon view', "
+E     +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon view', "
+E     +     "'QToolButton', 'Rellenar y firmar', 123, 139)]",
+E       ]
+=========================== short test summary info ===========================
+FAILED tests/test_long_names.py::test_no_button_cuts_its_name[fr] - AssertionError: ["CUT [('ribbon home', 'QToolButton', 'Commenter et signer', 104, 168), ('ribbon home', 'QToolButton', 'Remplir et sig...r', 104, 168), ('ribbon view', 'QToolButton', 'Remplir et signer', 104, 142), ('print', 'QLabel', 'Feuille', 34, 38)]"]
+assert ["CUT [('ribb...e', 34, 38)]"] == ['CUT []']
+  
+  At index 0 diff: "CUT [('ribbon home', 'QToolButton', 'Commenter et signer', 104, 168), ('ribbon home', 'QToolButton', 'Remplir et signer', 104, 142), ('ribbon edit', 'QToolButton', 'Commenter et signer', 104, 168), ('ribbon edit', 'QToolButton', 'Remplir et signer', 104, 142), ('ribbon forms', 'QToolButton', 'Commenter et signer', 104, 168), ('ribbon forms', 'QToolButton', 'Remplir et signer', 104, 142), ('ribbon pages', 'QToolButton', 'Commenter et signer', 104, 168), ('ribbon pages', 'QToolButton', 'Remplir et signer', 104, 142), ('ribbon convert', 'QToolButton', 'Commenter et signer', 10
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    [
+  -     'CUT []',
+  +     "CUT [('ribbon home', 'QToolButton', 'Commenter et signer', 104, 168), "
+  +     "('ribbon home', 'QToolButton', 'Remplir et signer', 104, 142), ('ribbon "
+  +     "edit', 'QToolButton', 'Commenter et signer', 104, 168), ('ribbon edit', "
+  +     "'QToolButton', 'Remplir et signer', 104, 142), ('ribbon forms', "
+  +     "'QToolButton', 'Commenter et signer', 104, 168), ('ribbon forms', "
+  +     "'QToolButton', 'Remplir et signer', 104, 142), ('ribbon pages', "
+  +     "'QToolButton', 'Commenter et signer', 104, 168), ('ribbon pages', "
+  +     "'QToolButton', 'Remplir et signer', 104, 142), ('ribbon convert', "
+  +     "'QToolButton', 'Commenter et signer', 104, 168), ('ribbon convert', "
+  +     "'QToolButton', 'Remplir et signer', 104, 142), ('ribbon protect', "
+  +     "'QToolButton', 'Commenter et signer', 104, 168), ('ribbon protect', "
+  +     "'QToolButton', 'Remplir et signer', 104, 142), ('ribbon view', "
+  +     "'QToolButton', 'Commenter et signer', 104, 168), ('ribbon view', "
+  +     "'QToolButton', 'Remplir et signer', 104, 142), ('print', 'QLabel', "
+  +     "'Feuille', 34, 38)]",
+    ]
+FAILED tests/test_long_names.py::test_no_button_cuts_its_name[es] - AssertionError: ["CUT [('ribbon home', 'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon home', 'QToolButton', 'Rellenar y firma... view', 'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon view', 'QToolButton', 'Rellenar y firmar', 123, 139)]"]
+assert ["CUT [('ribb..., 123, 139)]"] == ['CUT []']
+  
+  At index 0 diff: "CUT [('ribbon home', 'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon home', 'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon edit', 'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon edit', 'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon forms', 'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon forms', 'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon pages', 'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon pages', 'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon convert', 'QToolButton', 'Comentar y firmar', 123, 151), (
+  
+  Full diff: (-: missing in left side, +: extra in left side)
+    [
+  -     'CUT []',
+  +     "CUT [('ribbon home', 'QToolButton', 'Comentar y firmar', 123, 151), "
+  +     "('ribbon home', 'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon "
+  +     "edit', 'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon edit', "
+  +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon forms', "
+  +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon forms', "
+  +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon pages', "
+  +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon pages', "
+  +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon convert', "
+  +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon convert', "
+  +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon protect', "
+  +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon protect', "
+  +     "'QToolButton', 'Rellenar y firmar', 123, 139), ('ribbon view', "
+  +     "'QToolButton', 'Comentar y firmar', 123, 151), ('ribbon view', "
+  +     "'QToolButton', 'Rellenar y firmar', 123, 139)]",
+    ]
+2 failed, 185 passed, 4 skipped in 30.98s
