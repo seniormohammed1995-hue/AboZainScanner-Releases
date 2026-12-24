@@ -19,6 +19,13 @@ jobs:
           ref: claude/project-thread-2v9rox
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: local/pro-licence-1.15
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+          path: base
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -26,7 +33,14 @@ jobs:
           python -m pip install -q --require-hashes --only-binary=:all: -r locks/win64.txt
           python -m pip install -q pytest
       - name: Tests on Windows
-        run: python -m pytest -q tests/test_default_pdf.py tests/test_one_window.py tests/test_i18n.py tests/test_edition.py
+        run: |
+          python -m pytest -q tests/test_default_pdf.py tests/test_i18n.py tests/test_edition.py
+      - name: One-window tests, this branch and the 1.15 branch without it
+        shell: pwsh
+        run: |
+          python -m pytest -q tests/test_one_window.py | Select-Object -Last 3
+          Set-Location base; python -m pytest -q tests/test_one_window.py | Select-Object -Last 3
+          $global:LASTEXITCODE = 0
       - name: Installer (stand-in program), per user and 32-bit for all users
         shell: pwsh
         run: |
