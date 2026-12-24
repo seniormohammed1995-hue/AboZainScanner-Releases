@@ -12,7 +12,7 @@ concurrency:
   group: phone-link-android
   cancel-in-progress: true
 env:
-  SOURCE_REF: ef9bcb5b8275b72f37ba78946ade89d4c5563d92
+  SOURCE_REF: 02c34143270e210f22cd608ce078b976a2a26d8b
   ANDROID_BASE: 714eb25
 jobs:
   app:
