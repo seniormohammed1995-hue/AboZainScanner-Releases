@@ -1,10 +1,10 @@
-# Installs a finished test build (its run id is in .github/stage-test.json) on a clean Windows and
+# Installs a finished test build (its run id is in .github/read-request.json) on a clean Windows and
 # reads two made-up Arabic pages with it: is the text engine of the installer really used?
 name: check-reading
 on:
   push:
     branches: ["claude/**"]
-    paths: [".github/stage-test.json", ".github/scripts/read-in-test-copy.ps1"]
+    paths: [".github/read-request.json", ".github/scripts/read-in-test-copy.ps1"]
 permissions:
   contents: read
   actions: read
@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - shell: pwsh
-        run: '"RUN_ID=$((Get-Content .github/stage-test.json -Raw | ConvertFrom-Json).run_id)" >> $env:GITHUB_ENV'
+        run: '"RUN_ID=$((Get-Content .github/read-request.json -Raw | ConvertFrom-Json).run_id)" >> $env:GITHUB_ENV'
       - uses: actions/download-artifact@v4
         with: { name: test-windows, path: setup, run-id: "${{ env.RUN_ID }}", github-token: "${{ github.token }}" }
       - shell: pwsh

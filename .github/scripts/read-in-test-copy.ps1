@@ -106,7 +106,8 @@ Add-Type 'using System; using System.Runtime.InteropServices; public class Mouse
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e); }'
 $UIA = [System.Windows.Automation.AutomationElement]
-Set-Clipboard -Path "$work\percent.png"
+$drop = New-Object System.Collections.Specialized.StringCollection; [void]$drop.Add("$work\percent.png")
+[System.Windows.Forms.Clipboard]::SetFileDropList($drop)
 $app = Start-Process -FilePath $exe -PassThru; $null = $app.Handle
 Start-Sleep -Seconds 20
 function Find($type) {
