@@ -27,7 +27,8 @@ jobs:
         run: Add-WindowsCapability -Online -Name "Language.OCR~~~ar-SA~0.0.1.0" | Out-String | Write-Host
       - run: pip install -q -r new/requirements.txt
       - name: Engine, with the app's own download
-        run: python -c "import sys; sys.path.insert(0,'new'); from openscan.core.translate import models; models.root = lambda: 'models'; models.download(); print(models.missing())"
+        run: |
+          python -c "import sys; sys.path.insert(0,'new'); from openscan.core.translate import models; models.root = lambda: 'models'; models.download(); print(models.missing())"
       - run: python .github/scripts/scanned-translation.py new make scans
       - name: Before (23 December)
         run: python .github/scripts/scanned-translation.py old check scans models
