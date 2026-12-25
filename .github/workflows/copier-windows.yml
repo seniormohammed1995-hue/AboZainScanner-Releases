@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 5f2b70c308ab019736c3e7f6bc4742716c500a89, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 50bc51d9c084c580c3f9949e0e69586fbf454263, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}" }
       - name: Libraries
@@ -58,6 +58,6 @@ jobs:
         working-directory: src
         run: |
           $env:QT_QPA_PLATFORM = "offscreen"
-          foreach ($t in "test_copier", "test_printing", "test_multi_print") {
+          foreach ($t in "test_copier", "test_print_faults", "test_printing", "test_multi_print") {
             python -m pytest -q --tb=line -p no:cacheprovider "tests/$t.py" 2>&1 | Select-Object -Last 12 | Out-String | Write-Host
           }
