@@ -11,7 +11,7 @@ concurrency:
   group: android-outside-pdf
   cancel-in-progress: true
 env:
-  REF: dcee7bc5def61ffd55b7df45c031fae13a86dc0a
+  REF: 8e9a7f958d7077146b7fcce0f932b68f9d69745f
 jobs:
   app:
     runs-on: ubuntu-latest
