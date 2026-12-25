@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 8cf3d78a5b5b22a6a470c924303452fd42b297fb, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 5f2b70c308ab019736c3e7f6bc4742716c500a89, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}" }
       - name: Libraries
