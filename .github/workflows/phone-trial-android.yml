@@ -11,15 +11,15 @@ concurrency:
   group: phone-trial-android
   cancel-in-progress: true
 env:
-  SOURCE_REF: 3e3fb996a8b9efb2b61a267edadc37e573d8bb40
-  ANDROID_REF: 78fc2e3794895d5eda69cc19b44a8a1da2972042
+  SOURCE_REF: 193a074023f3423a19fd380f9612ad2266bc9a03
+  ANDROID_REF: 42182575561995fbf1057979659f416ad8d69319
 jobs:
   app:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {api: [34]}
+      matrix: {api: [34, 24]}
     steps:
       - uses: actions/checkout@v4
         with: {path: ci}
@@ -49,7 +49,9 @@ jobs:
       - name: The APK for the phone, then one for the emulator
         working-directory: src/android
         run: |
-          ./gradlew --no-daemon -q assembleBeta testDebugUnitTest
+          export ZS_DESKTOP="$GITHUB_WORKSPACE/pc" ZS_PYTHON="$GITHUB_WORKSPACE/pcenv/bin/python"
+          ./gradlew --no-daemon -q assembleBeta testDebugUnitTest || { find app/build/test-results -name '*.xml' | xargs grep -l "<failure" | xargs grep -A4 "<failure" | cut -c1-300 | head -40; exit 1; }
+          grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | grep -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*"' | tr -dc '0-9\n ' | awk '{t+=$1;s+=$2;f+=$3} END {print "RESULT unit tests",t,"skipped",s,"failed",f}'
           SHA=$(git rev-parse --short HEAD); mkdir -p ../../out
           cp app/build/outputs/apk/beta/app-beta.apk "../../out/ZainScannerTest-android-$SHA.apk"
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
@@ -95,5 +97,6 @@ jobs:
           for f in shots/*.png; do [ "${{ matrix.api }}" = 34 ] || [ $ok = 0 ] || continue; python -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((720,1400));b=io.BytesIO();i.save(b,'JPEG',quality=80);print('PIC',sys.argv[1].split('/')[-1],base64.b64encode(b.getvalue()).decode())" "$f"; done
           [ $ok = 1 ]
       - name: Draft, only the owner sees it
+        if: matrix.api == 34
         env: {GH_TOKEN: "${{ github.token }}"}
         run: gh release create "phone-trial-${{ github.run_number }}" out/*.apk -R "$GITHUB_REPOSITORY" --draft --title "Phone test copy (private, not for users)" --notes "Installs beside the Play app."
