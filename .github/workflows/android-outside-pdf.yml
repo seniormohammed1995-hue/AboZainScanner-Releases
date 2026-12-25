@@ -1,0 +1,97 @@
+# First Production build (0.4.5): a PDF opened from outside stays open when Android rebuilds the screen, and printing still works.
+# Results are in the log, the test APK goes to a draft release. Nothing is published.
+name: android-outside-pdf
+on:
+  push:
+    branches: ["claude/project-thread-y71zva"]
+    paths: [".github/workflows/android-outside-pdf.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: android-outside-pdf
+  cancel-in-progress: true
+env:
+  REF: dcee7bc5def61ffd55b7df45c031fae13a86dc0a
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [apk, rebuilt, print]
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Google's Maven Central mirror first
+        run: |
+          D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
+          cat > "$D/mirror.gradle" <<'G'
+          beforeSettings { s ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              s.pluginManagement.repositories { maven { url = mirror } }
+              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
+          }
+          G
+      - if: matrix.part == 'apk'
+        name: Unit tests, minified bundle, test APK
+        working-directory: src/android
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug
+          grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | grep -o 'name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"'
+          ./gradlew --no-daemon bundleRelease -Pzs.track=closed -Pzs.unsigned=true
+          ls -l app/build/outputs/bundle/release/
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/ZainScanner-android-test-${REF:0:7}.apk"
+          cd "$GITHUB_WORKSPACE"; rm -rf src
+          gh release create "android-outside-${{ github.run_number }}" --draft --repo "${{ github.repository }}" --title "Android test ${REF:0:7}" --notes "Test build, not for distribution." "ZainScanner-android-test-${REF:0:7}.apk"
+      - if: matrix.part != 'apk'
+        name: Build app + test APKs
+        working-directory: src/android
+        run: |
+          sed -i 's/abiFilters += listOf(/&"x86_64", /' app/build.gradle.kts
+          for i in 1 2 3; do ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest && exit 0; sleep $((i * 60)); done; exit 1
+      - if: matrix.part != 'apk'
+        name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-34;google_apis;x86_64"
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          yes | "$SDK/sdkmanager" --install emulator platform-tools "$I" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n t -k "$I" -d pixel_2 > /dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; exit 1; }
+      - if: matrix.part != 'apk'
+        name: Try it
+        env:
+          PART: ${{ matrix.part }}
+          PDF: JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+IGVuZG9iagoyIDAgb2JqPDwvVHlwZS9QYWdlcy9LaWRzWzMgMCBSXS9Db3VudCAxPj4gZW5kb2JqCjMgMCBvYmo8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA1OTUgODQyXT4+IGVuZG9iagp4cmVmCjAgNAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1MyAwMDAwMCBuIAowMDAwMDAwMTAzIDAwMDAwIG4gCnRyYWlsZXI8PC9TaXplIDQvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgoxNjcKJSVFT0Y=
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"; P=com.zaindev.zainscanner; bad=0
+          $adb install -r src/android/app/build/outputs/apk/debug/app-debug.apk
+          $adb install -r src/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          $adb shell pm grant $P android.permission.CAMERA || true
+          t() {
+            $adb shell am instrument -w -e class "$P.$1" $P.test/androidx.test.runner.AndroidJUnitRunner > o.txt 2>&1 || true
+            if grep -q "^OK (" o.txt; then echo "RESULT $1 PASS $(grep '^OK' o.txt)"; else echo "RESULT $1 FAIL"; grep -v s_gl o.txt | head -40; bad=1; fi
+          }
+          if [ "$PART" = print ]; then
+            for m in a_pdf_untouched b_photo_untouched c_photo_sleepingPrinter d_pdf_sleepingPrinter e_photo_backThenPrintAgain f_pdf_officeLaser g_pdf_unknownType h_control_editedPath; do t "print.OpenThenPrintTest#$m"; done
+            exit $bad
+          fi
+          for i in 1 2 3; do t RebuiltScreenTest; done
+          # Android closes the app in the background, then the person comes back from the recent apps
+          $adb shell cmd uimode night no; $adb shell am force-stop $P
+          printf '%s' "$PDF" | base64 -d > contract.pdf; $adb push contract.pdf /sdcard/Download/contract.pdf > /dev/null
+          $adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1 || true; sleep 5
+          id=$($adb shell content query --uri content://media/external/file --projection _id:_display_name | grep contract.pdf | sed 's/.*_id=\([0-9]*\).*/\1/' | tail -1)
+          see() { $adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; $adb shell cat /sdcard/u.xml > "$1.xml"; echo "$1: pid $($adb shell pidof $P) $(grep -o 'text="[^"]\+"' "$1.xml" | head -8 | tr '\n' ' ')"; }
+          $adb shell am start -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/$id --grant-read-uri-permission -n $P/.MainActivity; sleep 12; see open
+          $adb shell input keyevent HOME; sleep 4; $adb shell am kill $P; sleep 3; echo "after kill: pid '$($adb shell pidof $P)'"
+          $adb shell input keyevent APP_SWITCH; sleep 4; $adb shell input tap 540 1000; sleep 12; see back
+          if grep -q "contract" back.xml; then echo "RESULT killed-in-background PASS"; else echo "RESULT killed-in-background FAIL"; bad=1; fi
+          exit $bad
