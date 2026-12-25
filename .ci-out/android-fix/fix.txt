@@ -1,0 +1,7 @@
+<testsuite name="com.zaindev.zainscanner.PageArrowTest" tests="2" skipped="0" failures="0" errors="0"
+<testsuite name="com.zaindev.zainscanner.core.TempAreaTest" tests="4" skipped="0" failures="0" errors="0"
+<testsuite name="com.zaindev.zainscanner.export.DocxWriterTest" tests="2" skipped="0" failures="0" errors="0"
+<testsuite name="com.zaindev.zainscanner.imaging.LiveQuadTest" tests="4" skipped="0" failures="0" errors="0"
+<testsuite name="com.zaindev.zainscanner.pdf.PageRangesTest" tests="2" skipped="0" failures="0" errors="0"
+<testsuite name="com.zaindev.zainscanner.print.PrintLayoutTest" tests="15" skipped="0" failures="0" errors="0"
+<testsuite name="com.zaindev.zainscanner.print.ipp.IppTest" tests="26" skipped="0" failures="0" errors="0"
