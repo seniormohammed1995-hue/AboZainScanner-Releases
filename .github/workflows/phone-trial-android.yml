@@ -71,6 +71,7 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd t -camera-back virtualscene -virtualscene-poster wall="$PWD/poster.png" -virtualscene-poster table="$PWD/poster.png" -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; exit 1; }
       - name: The app and the computer together
+        timeout-minutes: 12
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
           (cd pc && nohup ../pcenv/bin/python ../ci/.github/scripts/phone-link/bridge.py tests/link_computer.py "$PWD/../pcwork" > ../bridge.log 2>&1 &)
@@ -82,9 +83,9 @@ jobs:
           $adb shell pm list packages | grep zainscanner
           $adb shell dumpsys package $P.test | grep -m2 "test.files" || true
           $adb logcat -c
-          [ ${{ matrix.api }} = 24 ] || $adb reverse tcp:47900 tcp:47900; mkdir -p shots
+          [ ${{ matrix.api }} = 24 ] || $adb reverse tcp:47900 tcp:47900; rm -rf shots
           $adb shell am instrument -w -e computer yes -e class com.zaindev.zainscanner.link.LinkOnEmulatorTest#${{ matrix.api == 24 && 'mobile_data_is_refused_and_old_android_can_send' || 'pair_send_and_follow_the_changes' }} com.zaindev.zainscanner.test.test/androidx.test.runner.AndroidJUnitRunner > out.txt 2>&1 || true
-          $adb pull /sdcard/Android/data/com.zaindev.zainscanner.test/files/. shots > /dev/null 2>&1 || true
+          $adb pull /sdcard/Android/data/com.zaindev.zainscanner.test/files shots > /dev/null 2>&1 || true; mkdir -p shots
           ok=1; grep -q "^OK (1 test)" out.txt && echo "RESULT emulator ${{ matrix.api }} PASS" || ok=0
           if [ $ok = 0 ]; then echo "RESULT emulator ${{ matrix.api }} FAIL"; head -30 out.txt; $adb logcat -d -b crash | tail -30; $adb logcat -d | grep -E "ZainLink|zainscanner.*(Error|Exception)" | cut -c1-300 | tail -20; tail -20 bridge.log; fi
           before="$($adb shell run-as $P ls -R . | md5sum)"
