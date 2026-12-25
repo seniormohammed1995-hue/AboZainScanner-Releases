@@ -37,20 +37,22 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
-      - name: One test file, before and after the branch, with and without the fault handler
+      - name: One part switched off at a time
         shell: pwsh
         run: |
-          foreach ($o in "-Xfaulthandler", "-B") { foreach ($n in 1..2) { foreach ($d in "base", "src") {
-            Push-Location $d
-            Remove-Item "$env:RUNNER_TEMP/w.xml" -ErrorAction SilentlyContinue
-            $extra = if ($o -eq "-B") { "-pno:faulthandler" } else { "-v" }
-            python $o -m pytest -v $extra --tb=no -r N -p no:cacheprovider tests/test_one_window.py --junitxml="$env:RUNNER_TEMP/w.xml" *> "$env:RUNNER_TEMP/w.log"
-            $code = $LASTEXITCODE
-            Pop-Location
-            python .github/scripts/junit-counts.py "$d $o" "$env:RUNNER_TEMP/w.xml" $code
-            if ($code -lt 0) {
-              Select-String -Path "$env:RUNNER_TEMP/w.log" -Pattern "::(\w+)" | Select-Object -Last 1 | ForEach-Object { "   last test: " + $_.Matches[0].Groups[1].Value }
-              Select-String -Path "$env:RUNNER_TEMP/w.log" -Pattern "Fatal|exception:|hread 0x|line (\d+) in" | Where-Object { $_.Line -notmatch "_pytest|pluggy|runpy" } | Select-Object -First 16 | ForEach-Object { "   " + ($_.Line -replace '.*[\\/]', '') }
+          $env:PYTHONPATH = "$pwd/.github/scripts"
+          Set-Location base
+          foreach ($v in "all", "none", "nomascot", "nopaint", "noanalysis", "nofull", "nothreads", "pump", "nodialog", "nogc") {
+            $out = @()
+            foreach ($n in 1..4) {
+              $env:EXP = $v
+              $k = if ($v -eq "all") { "one_window" } else { "test_pages_go_both_ways" }
+              python -X faulthandler -m pytest -s -v -p exp --tb=no -r N -p no:cacheprovider tests/test_one_window.py -k $k *> "$env:RUNNER_TEMP/w.log"
+              $code = $LASTEXITCODE
+              $where = Select-String -Path "$env:RUNNER_TEMP/w.log" -Pattern "Current thread" -Context 0,2 | Select-Object -First 1 | ForEach-Object { ($_.Context.PostContext -join " < ") -replace '\S*[\\/]', '' }
+              $p = if (Select-String -Path "$env:RUNNER_TEMP/w.log" -Pattern "^pumped" -Quiet) { "pumped " } else { "" }
+              $out += "$code $p$where"
             }
-          } } }
+            "$v"; $out | ForEach-Object { "   $_" }
+          }
           exit 0
