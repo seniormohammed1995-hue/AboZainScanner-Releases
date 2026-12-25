@@ -1,23 +1,30 @@
 == rebuilt screen, run 1
 
-com.zaindev.zainscanner.RebuiltScreenTest:...
+com.zaindev.zainscanner.RebuiltScreenTest:.....
 
-Time: 53.672
+Time: 64.716
 
-OK (3 tests)
+OK (5 tests)
 
 
 == rebuilt screen, run 2
 
-com.zaindev.zainscanner.RebuiltScreenTest:...
+com.zaindev.zainscanner.RebuiltScreenTest:.....
 
-Time: 43.992
+Time: 46.858
 
-OK (3 tests)
+OK (5 tests)
 
 
 file 1000000018
 Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/pdf flg=0x1 cmp=com.zaindev.zainscanner/.MainActivity }
-1-open: pid 6125 texts text="Would you like PDF files to always open with Zain Scanner?" text="A test page opens and your phone asks which app to use: choose Zain Scanner and tap «Always».&#10;&#10;This question appears only once, and you can change your mind any time in the settings." text="No, thanks" text="Yes" 
+1-open: pid 6431 texts text="Would you like PDF files to always open with Zain Scanner?" text="A test page opens and your phone asks which app to use: choose Zain Scanner and tap «Always».&#10;&#10;This question appears only once, and you can change your mind any time in the settings." text="No, thanks" text="Yes" 
 after kill: pid 
-2-back: pid 6429 texts text="contract.pdf" text="1 page" text="Share" text="Edit" text="Print" 
+2-back: pid 6583 texts text="contract.pdf" text="1 page" text="Share" text="Edit" text="Print" 
+read grants after the kill:
+      targetUserId=0 sourcePkg=com.google.android.providers.media.module targetPkg=com.zaindev.zainscanner
+      mode=0x1 owned=0x1 global=0x0 persistable=0x0 persisted=0x0
+      readOwners:
+        * ActivityRecord{e1057f9 u0 com.zaindev.zainscanner/.MainActivity t28}
+after kill: pid 
+3-gone: pid 6754 texts text="Zain Scanner" text="Test" text="Simple scanner, made for you" text="Scan paper" text="Shoot a page, a book or an ID — get a clean PDF" text="From gallery" 
