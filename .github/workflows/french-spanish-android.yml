@@ -11,7 +11,7 @@ concurrency:
   group: french-spanish-android
   cancel-in-progress: true
 env:
-  ANDROID_REF: 3725a93c679ccd090a131fe0c880c986308c4def
+  ANDROID_REF: 13612160df9982a43466b6f55438a495cc6bac11
   FIX_REF: bd33818a63e14507d75c39b77306cbf744696c67
 jobs:
   app:

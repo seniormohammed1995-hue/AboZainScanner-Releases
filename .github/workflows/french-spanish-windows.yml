@@ -11,7 +11,7 @@ concurrency:
   group: french-spanish-windows
   cancel-in-progress: true
 env:
-  SOURCE_REF: 52ff5a8b662a264db70e567700f48725917e777f
+  SOURCE_REF: 73cf23b69d634f98f972de6e306e8edd2f289f48
   PYTHONUTF8: "1"
 jobs:
   windows:
@@ -31,7 +31,7 @@ jobs:
       - shell: pwsh
         run: Set-DisplayResolution -Width 1600 -Height 900 -Force
       - if: always()
-        run: cd src && python -m pytest -q --tb=short -p no:cacheprovider tests/test_ocr_latin.py tests/test_long_names.py tests/test_i18n.py tests/test_ocr_accuracy.py tests/test_page_grid.py tests/test_text_box.py tests/test_layer_editor.py 2>&1 | tail -60 | cut -c1-600 | tee ../out/tests.txt
+        run: cd src && python -m pytest -q --tb=short -p no:cacheprovider tests/test_ocr_latin.py tests/test_long_names.py tests/test_i18n.py tests/test_ocr_accuracy.py tests/test_page_grid.py tests/test_text_box.py tests/test_layer_editor.py tests/test_auto_redact.py 2>&1 | tail -60 | cut -c1-600 | tee ../out/tests.txt
         env: {QT_QPA_PLATFORM: windows}
       - if: always()
         run: cp .ci-out/numbers.txt out/   # measured on 282702c; the reading code has not changed since
