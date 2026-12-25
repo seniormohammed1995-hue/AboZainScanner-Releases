@@ -11,7 +11,7 @@ concurrency:
   group: french-spanish-android
   cancel-in-progress: true
 env:
-  ANDROID_REF: 685122339d7fa3d8ec2d6e82fa6b50e2315d61d6
+  ANDROID_REF: 157491fee62182f916b8f91cb70066716bdc6975
 jobs:
   app:
     runs-on: ubuntu-latest
