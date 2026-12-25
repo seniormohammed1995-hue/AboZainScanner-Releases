@@ -108,6 +108,17 @@ tap("^Edit$"); time.sleep(8); print("pages:", texts()); check("photo-to-document
 
 sh("shell", f"am force-stop {P}"); sh("shell", f"am start -n {P}/.MainActivity"); time.sleep(8)
 print("home with a document:", texts())
+# reading text (Tesseract) from the saved document
+tap("^paper$"); time.sleep(4); tap("more|⋮", 3) or sh("shell", "input tap 1010 190"); time.sleep(2); print("menu:", texts())
+tap("text", 5); time.sleep(3); print("ocr screen:", texts())
+if wait("INVOICE|4500", 5) is None:
+    tap("read|extract|start|text", 5)
+check("read-text", wait("INVOICE.*2026|4500", 60) is not None); print("ocr:", texts())
+# the camera: one shot becomes a page
+sh("shell", f"pm grant {P} android.permission.CAMERA"); sh("shell", f"am force-stop {P}"); sh("shell", f"am start -n {P}/.MainActivity"); time.sleep(8)
+tap("^Scan paper$"); time.sleep(8); print("camera:", texts()); shot("camera")
+sh("shell", "input keyevent 27"); tap("capture|shutter|take", 4) or sh("shell", "input tap 540 2100"); time.sleep(12); print("after the shot:", texts()); shot("camera-after")
+sh("shell", f"am force-stop {P}"); sh("shell", f"am start -n {P}/.MainActivity"); time.sleep(8)
 tap("^Tools$"); print("tools:", texts()); check("tools", len(texts()) > 8)
 
 print("crash log:", sh("logcat", "-b", "crash", "-d")[-3000:] or "empty")
