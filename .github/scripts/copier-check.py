@@ -12,8 +12,11 @@ from openscan.gui import copier as G, printing as P
 
 app = QApplication.instance() or QApplication(sys.argv)
 try:
+    from openscan import i18n
     from openscan.gui import theme
-    theme.apply(app)
+    from openscan.qt.QtGui import QFont
+    app.setFont(QFont("Segoe UI", 10)); app.setLayoutDirection(i18n.layout_direction())
+    app.setStyleSheet(theme.stylesheet())
 except Exception as e:
     print("theme:", type(e).__name__)
 print("python", sys.version.split()[0], struct.calcsize("P") * 8, "bit, platform", app.platformName())
