@@ -11,7 +11,8 @@ concurrency:
   group: french-spanish-android
   cancel-in-progress: true
 env:
-  ANDROID_REF: 157491fee62182f916b8f91cb70066716bdc6975
+  ANDROID_REF: 3725a93c679ccd090a131fe0c880c986308c4def
+  FIX_REF: bd33818a63e14507d75c39b77306cbf744696c67
 jobs:
   app:
     runs-on: ubuntu-latest
@@ -87,4 +88,36 @@ jobs:
           rm -rf src pics emu.log
           git config user.name ci; git config user.email ci@users.noreply.github.com
           mkdir -p .ci-out/android; cp -r out/. .ci-out/android/; git add -f .ci-out/android; git commit -qm "Results from the emulator"
+          git pull -q --rebase origin claude/project-thread-evyprz && git push -q origin HEAD:refs/heads/claude/project-thread-evyprz
+  # main with the page arrow fix alone: does it build, and do the unit tests pass?
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.FIX_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Google's Maven Central mirror first
+        run: |
+          mkdir -p out; D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
+          cat > "$D/mirror.gradle" <<'G'
+          beforeSettings { s ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              s.pluginManagement.repositories { maven { url = mirror } }
+              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
+          }
+          G
+      - working-directory: src/android
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon -q assembleDebug testDebugUnitTest > debug.txt 2>&1 || { grep -vE "^w:" debug.txt | tail -30 | cut -c1-300 | tee ../../out/fix.txt; exit 1; }
+          grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | sed -E 's/ (timestamp|hostname|time)="[^"]*"//g' | tee ../../out/fix.txt
+      - if: always()
+        run: |
+          rm -rf src
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          mkdir -p .ci-out/android-fix; cp out/fix.txt .ci-out/android-fix/; git add -f .ci-out/android-fix; git commit -qm "Results of the arrow fix alone"
           git pull -q --rebase origin claude/project-thread-evyprz && git push -q origin HEAD:refs/heads/claude/project-thread-evyprz
