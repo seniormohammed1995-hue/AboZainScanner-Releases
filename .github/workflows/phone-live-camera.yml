@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 env:
   SOURCE_REF: 0848ad696a6889f7983c2a79462a223196f8a5ee
-  ANDROID_REF: d38dc4bc0a0204f7ffe2f0721179ae3d7edf7190
+  ANDROID_REF: c2fa5c336c0ec6e3f25991ac4d638303e4c424ad
 jobs:
   app:
     runs-on: ubuntu-latest
