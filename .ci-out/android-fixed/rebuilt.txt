@@ -1,0 +1,26 @@
+== rebuilt screen, run 1
+
+com.zaindev.zainscanner.RebuiltScreenTest:.....
+
+Time: 52.544
+
+OK (5 tests)
+
+
+== rebuilt screen, run 2
+
+com.zaindev.zainscanner.RebuiltScreenTest:.....
+
+Time: 45.302
+
+OK (5 tests)
+
+
+ar file 1000000018
+after kill: pid 
+en file 1000000019
+after kill: pid 
+fr file 1000000020
+after kill: pid 
+es file 1000000021
+after kill: pid 

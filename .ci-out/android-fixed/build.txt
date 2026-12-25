@@ -1,0 +1,8 @@
+Archive:  app/build/outputs/bundle/release/app-release.aab
+  1432056  1970-01-01 00:00   base/assets/tessdata/ara.traineddata
+  4113088  1970-01-01 00:00   base/assets/tessdata/eng.traineddata
+  1130365  1970-01-01 00:00   base/assets/tessdata/fra.traineddata
+  2294433  1970-01-01 00:00   base/assets/tessdata/spa.traineddata
+total 53300
+-rw-r--r-- 1 runner runner 54576394 Dec 25 11:12 app-release.aab
+unit tests, skipped, failed, errors [61, 0, 0, 0]
