@@ -1,0 +1,68 @@
+# Tries the cheque register (source PR 95) on real Windows, in the three Python/Qt sets the app ships with.
+# Tests only: nothing is built, uploaded or released. The private source is checked out with the read-only token;
+# made-up data only, and the pictures come back encrypted.
+name: cheques-windows
+on:
+  push:
+    branches: ["claude/project-thread-o5qzv3"]
+    paths: [".github/workflows/cheques-windows.yml", ".github/scripts/cheques/**"]
+permissions:
+  contents: write
+concurrency:
+  group: cheques-windows
+  cancel-in-progress: true
+env:
+  SOURCE_REF: b0f3195003f24a907021783bc00b9225cb6f23e9
+  PYTHONUTF8: "1"
+jobs:
+  windows:
+    name: ${{ matrix.set }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {set: win64, python: "3.12", arch: x64}
+          - {set: win32, python: "3.10", arch: x86}
+          - {set: win7, python: "3.8", arch: x86}
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.SOURCE_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}"}
+      - run: |
+          python -m pip install -q --require-hashes --only-binary=:all: -r src/locks/${{ matrix.set }}.txt
+          python -m pip install -q pytest openpyxl
+          mkdir -p out
+      - name: small disk and network path
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1600 -Height 900 -Force
+          "create vdisk file=$env:RUNNER_TEMP\small.vhd maximum=12 type=fixed`nselect vdisk file=$env:RUNNER_TEMP\small.vhd`nattach vdisk`ncreate partition primary`nformat fs=ntfs quick`nassign letter=S" | Set-Content small.txt
+          diskpart /s small.txt
+          "SMALL_DISK=S:\" >> $env:GITHUB_ENV
+          New-Item -ItemType Directory C:\zsshare | Out-Null
+          New-SmbShare -Name zsshare -Path C:\zsshare -FullAccess (whoami) | Out-Null
+          "SHARE=\\localhost\zsshare" >> $env:GITHUB_ENV
+      - name: losing data on purpose
+        run: cd src && python ../.github/scripts/cheques/trial.py
+      - name: tests
+        if: always()
+        run: cd src && python -m pytest -q --tb=short -p no:cacheprovider tests/test_cheque_book.py tests/test_cheques_ui.py tests/test_form_print.py tests/test_i18n.py 2>&1 | tail -80 | cut -c1-600
+        env: {QT_QPA_PLATFORM: windows}
+      - name: pictures
+        if: always()
+        run: |
+          cd src
+          for lang in ar en; do python ../.github/scripts/cheques/app_shots.py . "$PWD/../out/shots" $lang; done
+          cd ..
+          export KEY=$(python -c "import hashlib;print(hashlib.sha256(open('src/openscan/core/cheque_book.py','rb').read().replace(b'\r\n',b'\n')).hexdigest())")
+          tar czf - out | openssl enc -aes-256-cbc -pbkdf2 -pass env:KEY -out ${{ matrix.set }}.bin
+          rm -rf src out
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          mkdir -p .ci-out; mv ${{ matrix.set }}.bin .ci-out/; git add -f .ci-out; git commit -qm "Pictures from ${{ matrix.set }}"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin claude/project-thread-o5qzv3 && git push -q origin HEAD:refs/heads/claude/project-thread-o5qzv3 && break; sleep 5; done
+        env: {QT_QPA_PLATFORM: windows}
