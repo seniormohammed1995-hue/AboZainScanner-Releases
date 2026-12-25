@@ -1,0 +1,69 @@
+# Tries five printing faults of the PRIVATE source on Windows: the published 1.15.0 code and the fix, with the
+# libraries of each installer. Nothing is built or released; only results are printed.
+name: print-windows
+on:
+  push:
+    branches: ["claude/project-thread-e62vqt"]
+    paths: [".github/workflows/print-windows.yml", ".github/scripts/print-check.py"]
+permissions:
+  contents: read
+concurrency: { group: print-windows, cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: win64, python: "3.12", arch: x64, lock: win64.txt }
+          - { name: win32, python: "3.10", arch: x86, lock: win32.txt }
+          - { name: win7, python: "3.8", arch: x86, lock: win7.txt }
+    name: ${{ matrix.name }}
+    env: { PYTHONUTF8: "1", QT_QPA_PLATFORM: windows, OUT_DIR: C:\copier-out }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 8051288df922f31ef8add0d5d7a2a9c15fa4facb, path: v1150, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 0551609cffd284a361cfefbce731bd344dfdff8e, path: fixed, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}" }
+      - name: File printer
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          New-Item -ItemType Directory -Force C:\copier-out | Out-Null
+          icacls C:\copier-out /grant "Everyone:(OI)(CI)F" | Out-Null
+          Add-PrinterPort -Name C:\copier-out\copy.pdf
+          Add-Printer -Name CopyTest -DriverName "Microsoft Print To PDF" -PortName C:\copier-out\copy.pdf
+      - name: What drivers say about copies
+        if: matrix.name == 'win64'
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          python -m pip install -q pywin32
+          Add-PrinterPort -Name C:\copier-out\x.prn
+          foreach ($n in "Microsoft PCL6 Class Driver", "Microsoft PS Class Driver", "Microsoft enhanced Point and Print compatibility driver", "Generic / Text Only", "Microsoft XPS Document Writer v4", "Microsoft IPP Class Driver", "Microsoft XPS Class Driver") {
+            try { Add-PrinterDriver -Name $n -ErrorAction Stop; Add-Printer -Name "T $n" -DriverName $n -PortName C:\copier-out\x.prn -ErrorAction Stop } catch { Write-Host "no $n" }
+          }
+          python -c "import win32print as w; [print('DRIVER', p[2], '| copies', w.DeviceCapabilities(p[2], w.GetPrinter(w.OpenPrinter(p[2]), 2)['pPortName'], 18), '| sets', w.DeviceCapabilities(p[2], w.GetPrinter(w.OpenPrinter(p[2]), 2)['pPortName'], 22)) for p in w.EnumPrinters(2)]"
+      - name: Published 1.15.0
+        shell: pwsh
+        working-directory: v1150
+        run: |
+          python -m pip install -q --require-hashes --only-binary=:all: -r locks/${{ matrix.lock }}
+          $env:PYTHONPATH = (Get-Location).Path
+          python -X faulthandler ../.github/scripts/print-check.py "PUBLISHED 1.15.0"
+      - name: With the fixes
+        if: always()
+        shell: pwsh
+        working-directory: fixed
+        run: |
+          python -m pip install -q --require-hashes --only-binary=:all: -r locks/${{ matrix.lock }}
+          $env:PYTHONPATH = (Get-Location).Path
+          python -X faulthandler ../.github/scripts/print-check.py "WITH FIXES"
+          python -m pip install -q pytest
+          $env:QT_QPA_PLATFORM = "offscreen"
+          python -m pytest -q --tb=line -p no:cacheprovider tests/test_print_faults.py tests/test_printing.py tests/test_multi_print.py 2>&1 | Select-Object -Last 6 | Out-String | Write-Host
