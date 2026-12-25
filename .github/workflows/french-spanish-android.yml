@@ -11,8 +11,7 @@ concurrency:
   group: french-spanish-android
   cancel-in-progress: true
 env:
-  ANDROID_REF: 13612160df9982a43466b6f55438a495cc6bac11
-  FIX_REF: bd33818a63e14507d75c39b77306cbf744696c67
+  ANDROID_REF: 41513e07451833f2de43a0ceaaa47e1c7a53f799
 jobs:
   app:
     runs-on: ubuntu-latest
@@ -70,10 +69,29 @@ jobs:
           $adb shell am instrument -w -e class com.zaindev.zainscanner.LanguagesTest com.zaindev.zainscanner.test/androidx.test.runner.AndroidJUnitRunner > out/emulator.txt 2>&1 || true
           grep -q "^OK" out/emulator.txt || { $adb logcat -d -b crash | tail -30 >> out/emulator.txt; }
           $adb pull /sdcard/Android/data/com.zaindev.zainscanner/files/languages pics > /dev/null 2>&1 || true
+          # the default PDF app question (PR 92) with the languages merged in: in the phone's English, French and Spanish
+          P=com.zaindev.zainscanner; mkdir -p dp
+          for l in en fr es; do
+            $adb uninstall $P > /dev/null || true
+            $adb install -r src/android/app/build/outputs/apk/debug/app-debug.apk > /dev/null
+            $adb shell pm grant $P android.permission.CAMERA || true
+            [ $l = en ] || $adb shell cmd locale set-app-locales $P --locales $l
+            T=$P.core.DefaultPdfTest; [ $l = en ] || T=$T#b_offerOnce_thenAlways
+            echo "== $l" >> out/default-pdf.txt
+            $adb shell am instrument -w -e class $T $P.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | grep -v s_gl | head -40 >> out/default-pdf.txt || true
+            $adb pull /sdcard/Android/data/$P/files/dp dp/$l > /dev/null 2>&1 || true
+          done
           pip install -q pillow
           python - <<'P'
           import glob
           from PIL import Image
+          for l in ('en','fr','es'):
+              f=sorted(glob.glob(f'dp/{l}/*.png'))
+              if f:
+                  s=Image.new('RGB',(len(f)*430,840),'#888')
+                  for n,x in enumerate(f):
+                      i=Image.open(x).convert('RGB'); i.thumbnail((420,830)); s.paste(i,(n*430,0))
+                  s.save(f'out/dp-{l}.jpg',quality=85); print(l,f)
           for lang in ('fr','es','en','ar'):
               f=sorted(glob.glob(f'pics/{lang}-*.png'))
               for k in range(0,len(f),12):
@@ -85,39 +103,7 @@ jobs:
           P
       - if: always()
         run: |
-          rm -rf src pics emu.log
+          rm -rf src pics dp emu.log
           git config user.name ci; git config user.email ci@users.noreply.github.com
           mkdir -p .ci-out/android; cp -r out/. .ci-out/android/; git add -f .ci-out/android; git commit -qm "Results from the emulator"
-          git pull -q --rebase origin claude/project-thread-evyprz && git push -q origin HEAD:refs/heads/claude/project-thread-evyprz
-  # main with the page arrow fix alone: does it build, and do the unit tests pass?
-  fix:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.FIX_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
-      - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: "17"}
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Google's Maven Central mirror first
-        run: |
-          mkdir -p out; D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
-          cat > "$D/mirror.gradle" <<'G'
-          beforeSettings { s ->
-              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
-              s.pluginManagement.repositories { maven { url = mirror } }
-              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
-          }
-          G
-      - working-directory: src/android
-        run: |
-          set -o pipefail
-          ./gradlew --no-daemon -q assembleDebug testDebugUnitTest > debug.txt 2>&1 || { grep -vE "^w:" debug.txt | tail -30 | cut -c1-300 | tee ../../out/fix.txt; exit 1; }
-          grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | sed -E 's/ (timestamp|hostname|time)="[^"]*"//g' | tee ../../out/fix.txt
-      - if: always()
-        run: |
-          rm -rf src
-          git config user.name ci; git config user.email ci@users.noreply.github.com
-          mkdir -p .ci-out/android-fix; cp out/fix.txt .ci-out/android-fix/; git add -f .ci-out/android-fix; git commit -qm "Results of the arrow fix alone"
           git pull -q --rebase origin claude/project-thread-evyprz && git push -q origin HEAD:refs/heads/claude/project-thread-evyprz
