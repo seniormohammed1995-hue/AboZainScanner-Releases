@@ -1,0 +1,53 @@
+# One more small update for a private test copy: from an older test build whose patch was not made.
+# Reads .github/test-copy-patch.json: the build's run, its draft, and the older draft.
+name: test-copy-patch
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/test-copy-patch.json"]
+permissions: {contents: write, actions: read}
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: "${{ github.token }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'P' >> "$GITHUB_ENV"
+          import json; r = json.load(open(".github/test-copy-patch.json"))
+          print(f"RUN={r['run']}\nTAG={r['tag']}\nOLD={r['from_tag']}")
+          P
+      - uses: actions/download-artifact@v4
+        with: {name: test-dist, path: newdist, run-id: "${{ env.RUN }}", github-token: "${{ github.token }}"}
+      - run: |
+          set -e
+          API="repos/$GITHUB_REPOSITORY/releases"; gh api "$API?per_page=50" > all.json
+          python3 - > ids <<'P'
+          import json, os
+          rel = {r["tag_name"]: r for r in json.load(open("all.json")) if r["draft"]}
+          for t in (os.environ["OLD"], os.environ["TAG"]):
+              print(next(a["id"] for a in rel[t]["assets"] if a["name"].startswith("ZainScannerTest-files-")))
+          print(next(a["id"] for a in rel[os.environ["TAG"]]["assets"] if a["name"] == "SHA256SUMS.txt")); print(rel[os.environ["TAG"]]["id"])
+          P
+          get() { gh api -H "Accept: application/octet-stream" "$API/assets/$1"; }
+          get $(sed -n 1p ids) > old.json; get $(sed -n 2p ids) > new.json; get $(sed -n 3p ids) > SHA256SUMS.txt
+          python3 - <<'P'
+          import hashlib, json, zipfile
+          old, new = (json.load(open(f, encoding="utf-8-sig")) for f in ("old.json", "new.json"))
+          for f, h in new["files"].items():
+              assert hashlib.sha256(open("newdist/" + f, "rb").read()).hexdigest() == h, "not the build in the draft"
+          changed = [f for f, h in new["files"].items() if old["files"].get(f) != h]
+          deleted = [f for f in old["files"] if f not in new["files"]]
+          name = f"ZainScannerTest-patch-{old['sha']}-to-{new['sha']}.zip"
+          with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+              z.writestr("patch.json", json.dumps({"from": old["sha"], "to": new["sha"], "deleted": deleted}))
+              for f in changed: z.write("newdist/" + f, "files/" + f)
+          open("SHA256SUMS.txt", "a").write(f"{hashlib.sha256(open(name, 'rb').read()).hexdigest()}  {name}\n")
+          open("name", "w").write(name)
+          P
+          ls -l $(cat name)
+          U="https://uploads.github.com/$API/$(sed -n 4p ids)/assets"
+          curl -sSf -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/zip" --data-binary @$(cat name) "$U?name=$(cat name)" > /dev/null
+          gh api -X DELETE "$API/assets/$(sed -n 3p ids)"
+          curl -sSf -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: text/plain" --data-binary @SHA256SUMS.txt "$U?name=SHA256SUMS.txt" > /dev/null
+          echo "RESULT patch added $(stat -c %s $(cat name))"
