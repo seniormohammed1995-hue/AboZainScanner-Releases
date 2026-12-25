@@ -3,6 +3,6 @@ Archive:  app/build/outputs/bundle/release/app-release.aab
   4113088  1970-01-01 00:00   base/assets/tessdata/eng.traineddata
   1130365  1970-01-01 00:00   base/assets/tessdata/fra.traineddata
   2294433  1970-01-01 00:00   base/assets/tessdata/spa.traineddata
-total 53280
--rw-r--r-- 1 runner runner 54555186 Dec 25 00:32 app-release.aab
-unit tests, skipped, failed, errors [56, 0, 0, 0]
+total 53276
+-rw-r--r-- 1 runner runner 54554510 Dec 25 00:48 app-release.aab
+unit tests, skipped, failed, errors [58, 0, 0, 0]
