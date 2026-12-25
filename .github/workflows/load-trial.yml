@@ -1,0 +1,81 @@
+# Load trial on real Windows: long files through two desktop tools, from the PRIVATE source repo
+# (checked out with SOURCE_REPO_TOKEN, never uploaded). Only timings and counts are printed; the
+# trial files are made on the runner from made-up data. Nothing is built, uploaded or released.
+#
+# .github/load-trial.json names the source refs. The scripts are in .github/load-trial/.
+name: load-trial
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/load-trial.json", ".github/load-trial/**", ".github/workflows/load-trial.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: assemble-win64
+            which: assemble_ref
+            python: "3.12"
+            lock: win64
+            script: run_assemble.py
+          - name: assemble-win7-qt5
+            which: assemble_ref
+            python: "3.8"
+            lock: win7
+            script: run_assemble.py
+          - name: redact-win64
+            which: redact_ref
+            python: "3.12"
+            lock: win64
+            script: run_redact.py
+    name: ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      QT_QPA_PLATFORM: offscreen
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: trial
+      - id: r
+        shell: bash
+        run: echo "ref=$(jq -r .${{ matrix.which }} trial/.github/load-trial.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: ${{ steps.r.outputs.ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+          path: src
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install the app's own libraries (locked versions) + readers for the check
+        working-directory: src
+        shell: pwsh
+        run: |
+          Set-Content -Path numpy-constraint.txt -Value "numpy<2.4" -Encoding ascii
+          $env:PIP_CONSTRAINT = "$PWD\numpy-constraint.txt"
+          python -m pip install --upgrade pip
+          python -m pip install --require-hashes --only-binary=:all: -r locks/${{ matrix.lock }}.txt
+          $env:PIP_CONSTRAINT = ""
+          python -m pip install psutil pypdf pdfminer.six
+          git log --oneline -1
+      - name: Make the trial files (400 typed pages, 25 photos of 12 MP, 120-page scan, damaged, locked)
+        working-directory: src
+        run: python ..\trial\.github\load-trial\gen.py ..\files 400 25
+      - name: Trial
+        working-directory: src
+        run: python ..\trial\.github\load-trial\${{ matrix.script }} ..\files --big
