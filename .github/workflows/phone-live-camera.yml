@@ -1,0 +1,93 @@
+# The app's code reader in front of a live camera: a fake webcam on the runner shows a code as dense as the
+# pairing code, tilted and small, as a hand holds a phone. Prints only results and a picture.
+name: phone-live-camera
+on:
+  push:
+    branches: ["claude/project-thread-sdee6k"]
+    paths: [".github/workflows/phone-live-camera.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: phone-live-camera
+  cancel-in-progress: true
+env:
+  SOURCE_REF: 193a074023f3423a19fd380f9612ad2266bc9a03
+  ANDROID_REF: 0a2eefe63f5d42d5c683928038829569851082b6
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: {api: [34]}
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: ci}
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.SOURCE_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: pc}
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.ANDROID_REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Google's Maven Central mirror first
+        run: |
+          D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
+          cat > "$D/mirror.gradle" <<'G'
+          beforeSettings { s ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              s.pluginManagement.repositories { maven { url = mirror } }
+              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
+          }
+          G
+      - name: A webcam that shows a code
+        run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq v4l2loopback-dkms v4l2loopback-utils ffmpeg linux-headers-$(uname -r) > /dev/null
+          sudo modprobe v4l2loopback devices=1 exclusive_caps=1 card_label=cam; sudo chmod 666 /dev/video*; ls -l /dev/video*
+          python -m venv pcenv && pcenv/bin/pip install -q segno pillow
+          pcenv/bin/python - <<'P'
+          import segno, random
+          from PIL import Image, ImageFilter
+          random.seed(4)
+          text = "https://example.com/pair?" + "".join(random.choice("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_") for _ in range(100))
+          segno.make(text, error="m").save("code.png", scale=6, border=4)
+          c = Image.open("code.png").convert("RGB").resize((330, 330), Image.LANCZOS).rotate(8, expand=True, fillcolor=(225, 226, 230))
+          room = Image.new("RGB", (640, 480), (225, 226, 230)); room.paste(c, (320 - c.width // 2, 240 - c.height // 2))
+          room.filter(ImageFilter.GaussianBlur(0.6)).save("room.png")
+          P
+          nohup ffmpeg -loglevel error -re -loop 1 -i room.png -r 15 -pix_fmt yuyv422 -f v4l2 /dev/video0 > ff.log 2>&1 &
+          sleep 3; cat ff.log
+      - name: Build
+        working-directory: src/android
+        run: |
+          sed -i 's/abiFilters += listOf(/&"x86_64", /' app/build.gradle.kts
+          ./gradlew --no-daemon -q assembleDebug assembleDebugAndroidTest
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          yes | "$SDK/sdkmanager" --install emulator platform-tools "$I" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n t -k "$I" -d pixel_2 > /dev/null
+          "$ANDROID_HOME/emulator/emulator" -webcam-list || true
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -camera-back webcam0 -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; exit 1; }
+      - name: Read it
+        run: |
+          adb="$ANDROID_HOME/platform-tools/adb"; O=src/android/app/build/outputs/apk; mkdir -p shots
+          $adb install $O/debug/app-debug.apk > /dev/null; $adb install $O/androidTest/debug/app-debug-androidTest.apk > /dev/null
+          $adb shell am instrument -w -e live yes -e class com.zaindev.zainscanner.qr.LiveCameraTest com.zaindev.zainscanner.test/androidx.test.runner.AndroidJUnitRunner > out.txt 2>&1 || true
+          $adb pull /sdcard/Android/data/com.zaindev.zainscanner/files/. shots > /dev/null 2>&1 || true
+          $adb logcat -d | grep ZainLive || true
+          grep -q "^OK (1 test)" out.txt && echo "RESULT live camera PASS" || { echo "RESULT live camera FAIL"; head -20 out.txt; $adb logcat -d | grep -iE "CameraX|webcam|EmulatedCamera" | tail -20 | cut -c1-240; grep -i cam emu.log | tail; $adb exec-out screencap -p > shots/now.png; }
+          pcenv/bin/python - <<'P'
+          import glob, io, base64
+          from PIL import Image
+          for f in sorted(glob.glob("shots/*.png")):
+              i = Image.open(f).convert("RGB"); i.thumbnail((720, 1400)); b = io.BytesIO(); i.save(b, "JPEG", quality=80)
+              print("PIC", f.split("/")[-1], base64.b64encode(b.getvalue()).decode())
+          P
+          grep -q "^OK (1 test)" out.txt
