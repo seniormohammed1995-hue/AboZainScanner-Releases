@@ -50,7 +50,7 @@ jobs:
           if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
       - name: Unit tests
         working-directory: src
-        env: {QT_QPA_PLATFORM: offscreen}
+        env: {QT_QPA_PLATFORM: windows}      # the offscreen plugin has no fonts on Windows
         run: |
           python tests/test_core.py
           if ($LASTEXITCODE) { exit 1 }
