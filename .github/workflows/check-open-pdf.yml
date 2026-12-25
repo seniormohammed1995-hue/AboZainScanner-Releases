@@ -1,0 +1,33 @@
+# Do the PUBLISHED setups survive opening a PDF on a clean Windows? Nothing is built or uploaded.
+name: check-open-pdf
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/check-open-pdf.yml", ".github/scripts/open-pdf.ps1"]
+
+permissions:
+  contents: read
+
+jobs:
+  open:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.15.0", "1.13.0"]
+        kind: ["", "-32bit", "Win7"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - shell: pwsh
+        run: |
+          python -m pip install -q pikepdf pypdfium2
+          python .github/scripts/redact-sample.py make C:\sample.pdf
+          $v = "${{ matrix.version }}"; $k = "${{ matrix.kind }}"
+          $f = if ($k -eq "Win7") { "ZainScanner-Win7-Setup-$v.exe" } else { "ZainScanner-Setup-$v$k.exe" }
+          curl.exe -sSL --fail --retry 3 -o setup.exe "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$v/$f"
+          ./.github/scripts/open-pdf.ps1 -Setup setup.exe -Pdf C:\sample.pdf -Label $f
