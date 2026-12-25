@@ -18,13 +18,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: fixed, ref: 5970035fe6d59d3b2f4523ed93118cb7711ca394}
+          - {name: fixed, ref: 8098261550a5ea5fd8e3dc2e84c7785666a6f3e1}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ matrix.ref }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
       - uses: actions/checkout@v4
-        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: 5970035fe6d59d3b2f4523ed93118cb7711ca394, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: fix}
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: 8098261550a5ea5fd8e3dc2e84c7785666a6f3e1, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: fix}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17"}
       - uses: gradle/actions/setup-gradle@v4
@@ -76,21 +76,19 @@ jobs:
           P=com.zaindev.zainscanner
           t() { $adb shell am instrument -w -e class $P.$1 $P.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | grep -v s_gl | head -60 >> out/rebuilt.txt || true; }
           for i in 1 2; do echo "== rebuilt screen, run $i" >> out/rebuilt.txt; t RebuiltScreenTest; done
-          # the phone closes the app in the background, then the user comes back to it from the recent apps
-          $adb shell cmd uimode night no; $adb shell am force-stop $P
-          printf '%s' "$PDF" | base64 -d > contract.pdf; $adb push contract.pdf /sdcard/Download/contract.pdf > /dev/null
-          $adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1 || true; sleep 5
-          id=$($adb shell content query --uri content://media/external/file --projection _id:_display_name | grep contract.pdf | sed 's/.*_id=\([0-9]*\).*/\1/' | tail -1); echo "file $id" >> out/rebuilt.txt
-          see() { $adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; echo "$1: pid $($adb shell pidof $P) texts $($adb shell cat /sdcard/u.xml | grep -o 'text="[^"]\+"' | head -6 | tr '\n' ' ')" >> out/rebuilt.txt; $adb exec-out screencap -p > out/$1.png; }
-          $adb shell am start -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/$id --grant-read-uri-permission -n $P/.MainActivity >> out/rebuilt.txt; sleep 12; see 1-open
-          $adb shell input keyevent HOME; sleep 4; $adb shell am kill $P; sleep 3; echo "after kill: pid $($adb shell pidof $P)" >> out/rebuilt.txt
-          $adb shell input keyevent APP_SWITCH; sleep 4; $adb shell input tap 540 900; sleep 12; see 2-back
-          echo "read grants after the kill:" >> out/rebuilt.txt; $adb shell dumpsys activity permissions | grep -A12 "$P" | head -30 >> out/rebuilt.txt || true
-          # the same, but the file is gone when the user comes back
-          $adb shell input keyevent HOME; sleep 4; $adb shell am kill $P; sleep 3; echo "after kill: pid $($adb shell pidof $P)" >> out/rebuilt.txt
-          $adb shell content delete --uri content://media/external/file/$id; $adb shell rm -f /sdcard/Download/contract.pdf
-          $adb shell input keyevent APP_SWITCH; sleep 4; $adb shell input tap 540 900
-          for k in 1 2 3 4; do sleep 1; $adb exec-out screencap -p > out/3-gone-$k.png; done; sleep 8; see 3-gone
+          # the file is gone when the user comes back after the phone closed the app: the message, in each language
+          $adb shell cmd uimode night no; printf '%s' "$PDF" | base64 -d > contract.pdf
+          for l in ar en fr es; do
+            $adb shell am force-stop $P; $adb shell cmd locale set-app-locales $P --locales $l
+            $adb push contract.pdf /sdcard/Download/gone-$l.pdf > /dev/null
+            $adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1 || true; sleep 5
+            id=$($adb shell content query --uri content://media/external/file --projection _id:_display_name | grep gone-$l.pdf | sed 's/.*_id=\([0-9]*\).*/\1/' | tail -1); echo "$l file $id" >> out/rebuilt.txt
+            $adb shell am start -f 0x10008000 -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/$id --grant-read-uri-permission -n $P/.MainActivity > /dev/null; sleep 12
+            $adb shell input keyevent HOME; sleep 4; $adb shell am kill $P; sleep 3; echo "after kill: pid $($adb shell pidof $P)" >> out/rebuilt.txt
+            $adb shell content delete --uri content://media/external/file/$id; $adb shell rm -f /sdcard/Download/gone-$l.pdf
+            $adb shell input keyevent APP_SWITCH; sleep 4; $adb shell input tap 540 900
+            for k in 1 2 3; do sleep 1; $adb exec-out screencap -p > out/gone-$l-$k.png; done; sleep 6
+          done
       - if: always()
         run: |
           rm -rf src fix contract.pdf emu.log
