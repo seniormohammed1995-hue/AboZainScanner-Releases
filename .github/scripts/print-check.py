@@ -64,6 +64,14 @@ def plan(*a, **k):
     finally: broken.on = False
 P.print_plan = plan
 r = screen(4, get=broken, wait=20); say(2, "4 pages, page 3 cannot be made", r, r == "nothing printed")
+def cancel(i):
+    if i == 2 and broken.on:
+        from openscan.qt.QtWidgets import QProgressDialog
+        for w in app.topLevelWidgets():
+            if isinstance(w, QProgressDialog): w.cancel()
+    return page(i)
+r = screen(6, get=cancel, wait=20); say("2b", "6 pages, Cancel pressed on page 3", r, r == "nothing printed")
+r = screen(2); say("2c", "a normal job right after", r, r == [1, 2])
 P.print_plan = real_plan
 r = screen(3, 2, collate=False); say(3, "3 pages x 2, page by page", r, r == [1, 1, 2, 2, 3, 3])
 r = screen(3, 2); say("3b", "3 pages x 2, in sets", r, r == [1, 2, 3, 1, 2, 3])

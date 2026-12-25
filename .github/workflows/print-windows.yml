@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 8051288df922f31ef8add0d5d7a2a9c15fa4facb, path: v1150, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/checkout@v4
-        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 0551609cffd284a361cfefbce731bd344dfdff8e, path: fixed, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: fb8db5bd9f3434d9e23466691467423b41df1709, path: fixed, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}" }
       - name: File printer
