@@ -38,7 +38,7 @@ def screen(n, copies=1, duplex="none", collate=True, get=page, wait=40):
         d = app.activeModalWidget()
         if not isinstance(d, P.PrintDialog): return QTimer.singleShot(200, drive)
         try:
-            d.printer.setCurrentIndex(d.printer.findData("CopyTest"))
+            d.printer_combo.setCurrentIndex(d.printer_combo.findData("CopyTest"))
             if d.paper.findData("A4") >= 0: d.paper.setCurrentIndex(d.paper.findData("A4"))
             d.duplex.setCurrentIndex(d.duplex.findData(duplex)); d.collate.setChecked(collate); d.copies.setValue(copies)
             if d.duplex.currentData() != duplex: print("   duplex not taken:", d.duplex.currentData())
