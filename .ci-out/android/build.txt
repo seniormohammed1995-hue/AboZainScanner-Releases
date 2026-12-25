@@ -1,18 +1,8 @@
-bundle failed
-e: file:///home/runner/work/AboZainScanner-Releases/AboZainScanner-Releases/src/android/app/src/main/java/com/zaindev/zainscanner/core/ReadyStamps.kt:41:42 Unresolved reference 'lang_'.
-e: file:///home/runner/work/AboZainScanner-Releases/AboZainScanner-Releases/src/android/app/src/main/java/com/zaindev/zainscanner/ui/screens/SignScreen.kt:131:58 Unresolved reference 'arabic'.
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:compileReleaseKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-
-BUILD FAILED in 1m 39s
+Archive:  app/build/outputs/bundle/release/app-release.aab
+  1432056  1970-01-01 00:00   base/assets/tessdata/ara.traineddata
+  4113088  1970-01-01 00:00   base/assets/tessdata/eng.traineddata
+  1130365  1970-01-01 00:00   base/assets/tessdata/fra.traineddata
+  2294433  1970-01-01 00:00   base/assets/tessdata/spa.traineddata
+total 53280
+-rw-r--r-- 1 runner runner 54554803 Dec 25 00:04 app-release.aab
+unit tests, skipped, failed, errors [56, 0, 0, 0]
