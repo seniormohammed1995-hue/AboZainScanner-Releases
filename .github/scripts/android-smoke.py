@@ -122,7 +122,7 @@ for step in ("^Next$|^Done$|^Continue$|^Confirm$|^Save$|^OK$|^1$",) * 2:
     if any(re.search("Save & share|Add page|^Page$", t) for t in texts()):
         break
     tap(step, 5); time.sleep(4); print("then:", texts())
-check("camera-shot-to-page", wait("Save & share|^Page$", 15) is not None)
+check("camera-shot-to-page", wait("Save & share|^Page$|Page 1 of 1", 15) is not None)
 sh("shell", f"am force-stop {P}"); sh("shell", f"am start -n {P}/.MainActivity"); time.sleep(8)
 tap("^Tools$"); print("tools:", texts()); check("tools", len(texts()) > 8)
 
