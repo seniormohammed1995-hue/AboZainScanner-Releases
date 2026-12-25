@@ -1,0 +1,95 @@
+# First PUBLIC version for Google Play: the UNSIGNED bundle (signed off GitHub, uploaded by hand), and the same minified
+# release code tried on an emulator. Both go to a draft release. Nothing is published.
+name: android-production-build
+on:
+  push:
+    branches: ["claude/project-thread-y71zva"]
+    paths: [".github/workflows/android-production-build.yml", ".github/scripts/android-smoke.py"]
+permissions:
+  contents: write
+concurrency:
+  group: android-production-build
+  cancel-in-progress: true
+env:
+  REF: c1b48faaff680e8290a9fc5fb5d9c2be31a12442
+  FLAGS: -Pzs.track=production -Pzs.billing=off -Pzs.unsigned=true
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Google's Maven Central mirror first
+        run: |
+          D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
+          cat > "$D/mirror.gradle" <<'G'
+          beforeSettings { s ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              s.pluginManagement.repositories { maven { url = mirror } }
+              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
+          }
+          G
+      - name: Unit tests, release lint, bundle
+        working-directory: src/android
+        run: |
+          ./gradlew --no-daemon testDebugUnitTest bundleRelease $FLAGS
+          grep -ho '<testsuite [^>]*' app/build/test-results/testDebugUnitTest/*.xml | grep -o 'name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"'
+          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/ZainScanner-0.4.5-13-${REF:0:7}-unsigned.aab"
+          cp app/build/outputs/mapping/release/mapping.txt "$GITHUB_WORKSPACE/mapping-0.4.5-13-${REF:0:7}.txt"
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          rm -rf src; sha256sum *.aab
+          gh release create "android-production-${{ github.run_number }}" --draft --repo "${{ github.repository }}" --title "Android AAB 0.4.5 (13) ${REF:0:7}" --notes "Unsigned Play bundle, not for distribution." ZainScanner-*.aab mapping-*.txt
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ env.REF }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Google's Maven Central mirror first
+        run: |
+          D="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"; mkdir -p "$D"
+          cat > "$D/mirror.gradle" <<'G'
+          beforeSettings { s ->
+              def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+              s.pluginManagement.repositories { maven { url = mirror } }
+              s.dependencyResolutionManagement.repositories { maven { url = mirror } }
+          }
+          G
+      - name: Minified release APK for the emulator
+        working-directory: src/android
+        run: |
+          sed -i 's/abiFilters += listOf(/&"x86_64", /' app/build.gradle.kts
+          ./gradlew --no-daemon assembleRelease $FLAGS
+          keytool -genkeypair -keystore /tmp/t.jks -storepass testtest -keypass testtest -alias t -keyalg RSA -validity 30 -dname CN=test
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p 4 app/build/outputs/apk/release/app-release-unsigned.apk /tmp/a.apk
+          "$BT/apksigner" sign --ks /tmp/t.jks --ks-pass pass:testtest --out "$GITHUB_WORKSPACE/release.apk" /tmp/a.apk
+          "$BT/aapt2" dump badging "$GITHUB_WORKSPACE/release.apk" | grep -E "^package|uses-permission|debuggable|sdkVersion"
+      - name: Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; I="system-images;android-34;google_apis;x86_64"
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          yes | "$SDK/sdkmanager" --install emulator platform-tools "$I" > /dev/null
+          echo no | "$SDK/avdmanager" create avd -n t -k "$I" -d pixel_2 > /dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 4096 > emu.log 2>&1 &
+          timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; exit 1; }
+      - name: Try the release build
+        env:
+          PDF: JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+IGVuZG9iagoyIDAgb2JqPDwvVHlwZS9QYWdlcy9LaWRzWzMgMCBSXS9Db3VudCAxPj4gZW5kb2JqCjMgMCBvYmo8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA1OTUgODQyXT4+IGVuZG9iagp4cmVmCjAgNAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1MyAwMDAwMCBuIAowMDAwMDAwMTAzIDAwMDAwIG4gCnRyYWlsZXI8PC9TaXplIDQvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgoxNjcKJSVFT0Y=
+        run: pip install -q pillow; mkdir shots; python3 .github/scripts/android-smoke.py release.apk
+      - if: always()
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          (cd shots && zip -q ../shots.zip *) || exit 0
+          gh release create "android-production-shots-${{ github.run_number }}" --draft --repo "${{ github.repository }}" --title "Smoke test pictures" --notes "Emulator pictures." shots.zip
