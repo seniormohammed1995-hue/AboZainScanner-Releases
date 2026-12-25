@@ -55,7 +55,19 @@ Shot "ask"
 Press "^حفظ نسخة جديدة$"
 Start-Sleep -Seconds 1; Shot "clicked"
 Start-Sleep -Seconds 4; Shot "saved"
-if (@(Get-ChildItem (Split-Path $Pdf) -Filter *.pdf).Count -lt 2) {   # the press did nothing: the same with the keyboard
+if (@(Get-ChildItem (Split-Path $Pdf) -Filter *.pdf).Count -lt 2) {   # the press did nothing: the same again
+  # like a hand: come from elsewhere in small steps, hold the button for 80 ms
+  [System.Windows.Forms.SendKeys]::SendWait("^s"); Start-Sleep -Seconds 2
+  $b = Seen | Where-Object { $_.Current.Name -match "^حفظ نسخة جديدة$" } | Select-Object -First 1
+  if ($b) {
+    $r = $b.Current.BoundingRectangle; $x = [int]($r.X + $r.Width / 2); $y = [int]($r.Y + $r.Height / 2)
+    foreach ($k in 30..0) { [void][Mouse]::SetCursorPos($x + 6 * $k, $y + 8 * $k); Start-Sleep -Milliseconds 15 }
+    Start-Sleep -Milliseconds 250; Shot "over"
+    [Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 80; [Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Seconds 3
+  }
+  Write-Host "in folder after a press like a hand: $(@(Get-ChildItem (Split-Path $Pdf) -Filter *.pdf).Count) files"
+}
+if (@(Get-ChildItem (Split-Path $Pdf) -Filter *.pdf).Count -lt 2) {
   [System.Windows.Forms.SendKeys]::SendWait("^s"); Start-Sleep -Seconds 2; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep -Seconds 3
   Write-Host "in folder after Ctrl+S and Enter: $(@(Get-ChildItem (Split-Path $Pdf) -Filter *.pdf).Count) files"; Shot "keyboard"
 }
