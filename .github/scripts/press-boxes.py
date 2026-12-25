@@ -7,6 +7,7 @@ from openscan.qt.QtCore import QTimer
 from openscan.qt.QtWidgets import QApplication, QMessageBox, QMainWindow, QCheckBox
 u = ctypes.windll.user32
 a = QApplication([]); a.setQuitOnLastWindowClosed(False)
+from openscan.gui import wheel_guard; wheel_guard.install(a)      # like the app
 w = QMainWindow(); w.resize(900, 600); w.show()
 A, D, R, X = QMessageBox.AcceptRole, QMessageBox.DestructiveRole, QMessageBox.RejectRole, QMessageBox.ActionRole
 def plain(roles):
