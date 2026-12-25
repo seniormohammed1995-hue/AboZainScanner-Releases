@@ -11,7 +11,7 @@ concurrency:
   group: phone-link-installed
   cancel-in-progress: true
 env:
-  SOURCE_REF: 473047e44d94824a1095ebcd9fab91f0062047a4
+  SOURCE_REF: f4854b4c04c8d4569bb25d0f9f36ae8d124a2f41
   PYTHONUTF8: "1"
   PHONE_IMAGE: mcr.microsoft.com/windows/nanoserver:ltsc2025
 jobs:
