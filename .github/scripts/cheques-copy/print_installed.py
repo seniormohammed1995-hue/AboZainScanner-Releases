@@ -2,6 +2,7 @@
 printer that writes a PDF, then measure on that paper (in mm) where every word landed. Made-up data only.
 usage: print_installed.py <source folder>; CHEQUES_EXE = the installed program"""
 import base64
+import ctypes
 import hashlib
 import io
 import os
@@ -102,18 +103,23 @@ def opened(seconds=6):
     return False
 
 
-for how in ("double click", "slow double click", "Enter"):
-    r = find(lambda s: "451" in s, "DataItem").rectangle().mid_point()
-    say("cell at", r)
-    if how == "Enter":
-        keyboard.send_keys("{ENTER}")
-    else:
-        for _ in range(2):
-            mouse.click(coords=(r.x, r.y))
-            time.sleep(.12 if how.startswith("slow") else .02)
-    if opened():
-        say("the cheque opened with:", how)
-        break
+def double_click(x, y):
+    """Like a hand: pywinauto's own double click moves between the two presses, so Qt sees two clicks."""
+    u = ctypes.windll.user32
+    u.SetCursorPos(x, y)
+    time.sleep(.3)
+    for _ in range(2):
+        u.mouse_event(2, 0, 0, 0, 0)
+        time.sleep(.02)
+        u.mouse_event(4, 0, 0, 0, 0)
+        time.sleep(.08)
+
+
+r = find(lambda s: "451" in s, "DataItem").rectangle().mid_point()
+double_click(r.x, r.y)
+if not opened(15):
+    stop("a double click did not open the cheque")
+say("a double click opened the cheque")
 find("اطبع الشيك", "Button").click_input()
 time.sleep(3)
 paper = None
@@ -132,7 +138,15 @@ time.sleep(1)
 keyboard.send_keys("{DOWN}{ENTER}")
 time.sleep(1)
 pic("print-window")
-find("اطبع", "Button").click_input()
+box = paper.rectangle().mid_point()
+mouse.move(coords=(box.x, box.y - 260))         # over the column, on no list that the wheel would change
+for _ in range(12):
+    mouse.scroll(coords=(box.x, box.y - 260), wheel_dist=-3)
+time.sleep(1)
+go = find("اطبع", "Button")
+say("print button at", go.rectangle())
+pic("before-print")
+go.click_input()
 end = time.time() + 40
 while time.time() < end and not (os.path.exists(OUT) and os.path.getsize(OUT) > 1000):
     time.sleep(1)
