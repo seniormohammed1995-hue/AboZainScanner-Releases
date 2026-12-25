@@ -1,0 +1,117 @@
+== rebuilt screen, run 1
+
+com.zaindev.zainscanner.RebuiltScreenTest:
+Error in rebuilt(com.zaindev.zainscanner.RebuiltScreenTest):
+java.lang.AssertionError: after rebuild
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.rebuilt(RebuiltScreenTest.kt:44)
+
+Error in nightMode(com.zaindev.zainscanner.RebuiltScreenTest):
+java.lang.AssertionError: after night mode
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.nightMode(RebuiltScreenTest.kt:51)
+
+Error in backStillGoesHome(com.zaindev.zainscanner.RebuiltScreenTest):
+java.lang.AssertionError: after rebuild
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.backStillGoesHome(RebuiltScreenTest.kt:60)
+
+
+Time: 72.26
+There were 3 failures:
+1) rebuilt(com.zaindev.zainscanner.RebuiltScreenTest)
+java.lang.AssertionError: after rebuild
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.rebuilt(RebuiltScreenTest.kt:44)
+2) nightMode(com.zaindev.zainscanner.RebuiltScreenTest)
+java.lang.AssertionError: after night mode
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.nightMode(RebuiltScreenTest.kt:51)
+3) backStillGoesHome(com.zaindev.zainscanner.RebuiltScreenTest)
+java.lang.AssertionError: after rebuild
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.backStillGoesHome(RebuiltScreenTest.kt:60)
+
+FAILURES!!!
+Tests run: 3,  Failures: 3
+
+
+== rebuilt screen, run 2
+
+com.zaindev.zainscanner.RebuiltScreenTest:
+Error in rebuilt(com.zaindev.zainscanner.RebuiltScreenTest):
+java.lang.AssertionError: after rebuild
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.rebuilt(RebuiltScreenTest.kt:44)
+
+Error in nightMode(com.zaindev.zainscanner.RebuiltScreenTest):
+java.lang.AssertionError: after night mode
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.nightMode(RebuiltScreenTest.kt:51)
+
+Error in backStillGoesHome(com.zaindev.zainscanner.RebuiltScreenTest):
+java.lang.AssertionError: after rebuild
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.backStillGoesHome(RebuiltScreenTest.kt:60)
+
+
+Time: 64.31
+There were 3 failures:
+1) rebuilt(com.zaindev.zainscanner.RebuiltScreenTest)
+java.lang.AssertionError: after rebuild
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.rebuilt(RebuiltScreenTest.kt:44)
+2) nightMode(com.zaindev.zainscanner.RebuiltScreenTest)
+java.lang.AssertionError: after night mode
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.nightMode(RebuiltScreenTest.kt:51)
+3) backStillGoesHome(com.zaindev.zainscanner.RebuiltScreenTest)
+java.lang.AssertionError: after rebuild
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.assertTrue(Assert.java:42)
+	at org.junit.Assert.assertNotNull(Assert.java:713)
+	at com.zaindev.zainscanner.RebuiltScreenTest.stillOpen(RebuiltScreenTest.kt:41)
+	at com.zaindev.zainscanner.RebuiltScreenTest.backStillGoesHome(RebuiltScreenTest.kt:60)
+
+FAILURES!!!
+Tests run: 3,  Failures: 3
+
+
+file 1000000018
+Starting: Intent { act=android.intent.action.VIEW dat=content://media/... typ=application/pdf flg=0x1 cmp=com.zaindev.zainscanner/.MainActivity }
+1-open: pid 6284 texts text="contract.pdf" text="1 page" text="Share" text="Edit" text="Print" 
+after kill: pid 
+2-back: pid 6521 texts text="Zain Scanner" text="Test" text="Simple scanner, made for you" text="Scan paper" text="Shoot a page, a book or an ID — get a clean PDF" text="From gallery" 
