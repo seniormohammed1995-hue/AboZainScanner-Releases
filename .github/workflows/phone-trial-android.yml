@@ -11,8 +11,8 @@ concurrency:
   group: phone-trial-android
   cancel-in-progress: true
 env:
-  SOURCE_REF: 193a074023f3423a19fd380f9612ad2266bc9a03
-  ANDROID_REF: 0a2eefe63f5d42d5c683928038829569851082b6
+  SOURCE_REF: 0848ad696a6889f7983c2a79462a223196f8a5ee
+  ANDROID_REF: d38dc4bc0a0204f7ffe2f0721179ae3d7edf7190
 jobs:
   app:
     runs-on: ubuntu-latest
