@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [new, old]
+        code: [new]   # add old to show the bug on base_ref again
     steps:
       - uses: actions/checkout@v4
       - id: r
@@ -45,7 +45,7 @@ jobs:
           path: base
           persist-credentials: false
       - if: matrix.code == 'old'
-        run: rm -rf src/android/app/src/main && cp -r base/android/app/src/main src/android/app/src/main && rm -rf src/android/app/src/androidTest/java/com/zaindev/zainscanner/backup
+        run: rm -rf src/android/app/src/main && cp -r base/android/app/src/main src/android/app/src/main && find src/android/app/src/androidTest/java/com/zaindev/zainscanner -mindepth 1 -maxdepth 1 ! -name print -exec rm -rf {} +
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
