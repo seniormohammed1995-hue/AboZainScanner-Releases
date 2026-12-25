@@ -42,5 +42,8 @@ jobs:
           python _checks/.github/scripts/redact-sample.py make C:\zs-redact\sample.pdf
           $py = (Get-Command python).Source
           ./_checks/.github/scripts/redact-in-installed-app.ps1 -Pdf C:\zs-redact\sample.pdf -Exe $py -First "main.py"
+          New-Item -ItemType Directory -Force C:\zs-inside | Out-Null
+          python _checks/.github/scripts/redact-sample.py make C:\zs-inside\sample.pdf
+          python _checks/.github/scripts/save-from-inside.py C:\zs-inside\sample.pdf 2>&1 | Select-String "^INSIDE"
           python _checks/.github/scripts/redact-sample.py check C:\zs-redact\sample.pdf
           if ($LASTEXITCODE) { exit 1 }

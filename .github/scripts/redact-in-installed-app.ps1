@@ -31,7 +31,7 @@ function Press($pattern, $seconds = 15) {
   do {
     $b = Seen | Where-Object { (($_.Current.Name -replace "\s+", " ").Trim()) -match $pattern } | Select-Object -First 1
     if ($b) {
-      Write-Host "pressing '$($b.Current.Name -replace '\s+', ' ')', enabled=$($b.Current.IsEnabled)"
+      Write-Host "pressing '$($b.Current.Name -replace '\s+', ' ')', enabled=$($b.Current.IsEnabled), at $($b.Current.BoundingRectangle), $($b.Current.ClassName)"
       $r = $b.Current.BoundingRectangle
       [void][Mouse]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 300
       [Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Seconds 2
@@ -55,6 +55,10 @@ Shot "ask"
 Press "^حفظ نسخة جديدة$"
 Start-Sleep -Seconds 1; Shot "clicked"
 Start-Sleep -Seconds 4; Shot "saved"
+if (@(Get-ChildItem (Split-Path $Pdf) -Filter *.pdf).Count -lt 2) {   # the press did nothing: the same with the keyboard
+  [System.Windows.Forms.SendKeys]::SendWait("^s"); Start-Sleep -Seconds 2; [System.Windows.Forms.SendKeys]::SendWait("{ENTER}"); Start-Sleep -Seconds 3
+  Write-Host "in folder after Ctrl+S and Enter: $(@(Get-ChildItem (Split-Path $Pdf) -Filter *.pdf).Count) files"; Shot "keyboard"
+}
 Get-Content "$env:LOCALAPPDATA\AboZain Scanner\logs\operations.log" -Tail 6 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "op: $_" }
 Get-ChildItem (Split-Path $Pdf) | ForEach-Object { Write-Host "in folder: $($_.Name) $($_.Length)" }
 Get-Content "$env:TEMP\app-err.txt" -Tail 25 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "stderr: $_" }
