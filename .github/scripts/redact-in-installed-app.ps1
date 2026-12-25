@@ -1,6 +1,6 @@
 # «حجب تلقائي» in the installed app, by mouse like a user: open a PDF with made-up private data, find,
 # redact, save a copy. The saved copy is then read by check-redacted.py: the data must be gone from it.
-param([Parameter(Mandatory)][string]$Pdf)
+param([Parameter(Mandatory)][string]$Pdf, [string]$Exe = "C:\zs-check\AboZainScanner.exe", [string[]]$First = @())
 $ErrorActionPreference = "Stop"
 Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue | Out-Null
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
@@ -8,9 +8,8 @@ Add-Type 'using System; using System.Runtime.InteropServices; public class Mouse
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e); }'
 $UIA = [System.Windows.Automation.AutomationElement]
-$exe = "C:\zs-check\AboZainScanner.exe"
 Get-Process AboZainScanner -ErrorAction SilentlyContinue | Stop-Process -Force
-$app = Start-Process -FilePath $exe -ArgumentList "--view", "`"$Pdf`"" -PassThru; $null = $app.Handle
+$app = Start-Process -FilePath $Exe -ArgumentList ($First + @("--view", "`"$Pdf`"")) -PassThru -RedirectStandardError "$env:TEMP\app-err.txt"; $null = $app.Handle
 Start-Sleep -Seconds 20
 function Shot($name) {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -52,9 +51,12 @@ Start-Sleep -Seconds 2; Shot "done"
 Press "^(OK|موافق|حسنا|تمام)$"
 (New-Object -ComObject WScript.Shell).AppActivate($app.Id) | Out-Null
 [System.Windows.Forms.SendKeys]::SendWait("^s"); Start-Sleep -Seconds 2
+Shot "ask"
 Press "^حفظ نسخة جديدة$"
+Start-Sleep -Seconds 1; Shot "clicked"
 Start-Sleep -Seconds 4; Shot "saved"
 Get-Content "$env:LOCALAPPDATA\AboZain Scanner\logs\operations.log" -Tail 6 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "op: $_" }
 Get-ChildItem (Split-Path $Pdf) | ForEach-Object { Write-Host "in folder: $($_.Name) $($_.Length)" }
+Get-Content "$env:TEMP\app-err.txt" -Tail 25 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "stderr: $_" }
 $app.Refresh(); if ($app.HasExited) { Write-Error "the app closed by itself"; exit 1 }
 $app.Kill()
