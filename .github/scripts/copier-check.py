@@ -60,10 +60,23 @@ shot(d, "window")
 print("window", d.width(), "x", d.height(), "| says:", d.status.text())
 print("scanner list:", [d.scanner.itemText(i) for i in range(d.scanner.count())])
 
+def cut_texts():
+    """Buttons and labels whose words do not fit in the space they got."""
+    from openscan.qt.QtWidgets import QLabel, QPushButton
+    out = []
+    for w in d.findChildren(QPushButton) + d.findChildren(QLabel):
+        if w.isVisible() and w.text() and not (isinstance(w, QLabel) and w.wordWrap()):
+            if w.width() < w.minimumSizeHint().width() or w.height() < w.minimumSizeHint().height():
+                out.append(w.text())
+    return out
+print("cut texts:", cut_texts())
+d.resize(d.minimumSizeHint()); spin(0.3); print("smallest", d.width(), "x", d.height(), "cut texts:", cut_texts()); d.resize(1160, 760); spin(0.3)
+
 @step("press with no scanner")
 def _():
     n = len(boxes); answer(); QTimer.singleShot(20000, lambda: [w.close() for w in app.topLevelWidgets() if w is not d and w.isVisible()])
     d.go_btn.click()
+    if any("Exception" in b for b in boxes): bad.append("raw error text")
     return "message: %r | bar: %r | pages %d" % (boxes[n:], d.status.text(), len(d.pages))
 
 try:
@@ -125,6 +138,17 @@ def result():
     p.close(); os.remove(PDF)
     return order, boxmm, size
 
+firsts = []
+def turn():
+    """At «turn the paper over»: read the first sides, then go on."""
+    def look():
+        w = app.activeModalWidget()
+        if isinstance(w, QMessageBox):
+            firsts.append(result()[0]); w.buttons()[0].click()
+        else:
+            QTimer.singleShot(150, look)
+    QTimer.singleShot(150, look)
+
 def job(name, papers, copies, want, collate=True, duplex="none"):
     @step(name)
     def _():
@@ -136,20 +160,21 @@ def job(name, papers, copies, want, collate=True, duplex="none"):
         if duplex == "manual" and papers > 1:
             pass
         for _i in range(papers): d.go_btn.click()
+        if duplex == "manual" and papers > 1: turn()
         if papers > 1: d.print_btn.click()
         order, boxmm, size = result()
         if order != want: bad.append(name)
         ok = boxmm and all(abs(a - b) <= 0.6 for a, b in zip(boxmm, (30, 40, 100, 150)))
         if not ok: bad.append(name + " size")
         return "%s pages %s (asked %s) | box x,y,w,h mm %s | sheet mm %s | %s" % (
-            "OK" if order == want and ok else "WRONG", order, want, boxmm, size, d.status.text())
+            "OK" if order == want and ok else "WRONG", order, want, boxmm, size, d.status.text()) + (" | first sides %s" % firsts if duplex == "manual" else "")
 
 if i >= 0:
     job("1 paper x 3", 1, 3, [1, 1, 1])
     job("1 paper x 3, manual two-sided", 1, 3, [1, 1, 1], duplex="manual")
     job("3 papers x 2, in sets", 3, 2, [1, 2, 3, 1, 2, 3])
     job("3 papers x 2, page by page", 3, 2, [1, 1, 2, 2, 3, 3], collate=False)
-    shot(d, "after")
+    job("3 papers x 2, manual two-sided", 3, 2, [2, 0, 2, 0], duplex="manual")
 
 @step("600 dpi colour page")
 def _():

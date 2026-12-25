@@ -1,5 +1,5 @@
 # Opens the photocopier screen of the PRIVATE source on Windows and prints it to a file, with the
-# libraries of each installer. Nothing is built or released. Pictures are encrypted (this repo is public).
+# libraries of each installer. Nothing is built or released. Only results are printed.
 name: copier-windows
 on:
   push:
@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 7be33b6b0c24208bd685758a846d64ba64ac6466, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 8cf3d78a5b5b22a6a470c924303452fd42b297fb, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}" }
       - name: Libraries
@@ -61,11 +61,3 @@ jobs:
           foreach ($t in "test_copier", "test_printing", "test_multi_print") {
             python -m pytest -q --tb=line -p no:cacheprovider "tests/$t.py" 2>&1 | Select-Object -Last 12 | Out-String | Write-Host
           }
-      - name: Lock the pictures
-        if: always()
-        shell: bash
-        run: |
-          mkdir -p enc; for f in /c/copier-out/*.png; do openssl smime -encrypt -aes256 -binary -outform DER -in "$f" -out "enc/$(basename "$f").enc" .github/scripts/shots-cert.pem; done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "shots-${{ matrix.name }}", path: enc, retention-days: 1 }
