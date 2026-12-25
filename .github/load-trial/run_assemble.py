@@ -28,6 +28,15 @@ app = QApplication.instance() or QApplication([])
 from openscan.gui import assemble_ui as U, qt_utils
 from openscan.core import assemble as A
 errors = []
+if hasattr(A, "free_memory"):
+    import struct
+    free = A.free_memory()
+    print("python %d-bit, free memory %s MB, budget %d MB" % (struct.calcsize("P") * 8, free and free // 2 ** 20, A.memory_budget() // 2 ** 20), flush=True)
+    mb = 2 ** 20
+    scan = A.Sources().pages_of(os.path.join(D, "scan.pdf")) if os.path.exists(os.path.join(D, "scan.pdf")) else []
+    for label, fr, b32 in (("this PC", None, None), ("32-bit build, 16 GB PC", 16000 * mb, True), ("64-bit, 4 GB free", 4000 * mb, False), ("64-bit, 2 GB free", 2000 * mb, False)):
+        o = A.over_memory(scan, True, fr, b32)
+        print("   450 MB scan on %-24s %s" % (label + ":", "fits" if o is None else "REFUSED need %d MB, budget %d MB, split in %d" % (o[0] // mb, o[1] // mb, o[2])), flush=True)
 U.show_error = lambda parent, text, exc=None: errors.append((text.replace("\n", " | "), repr(exc)[:160] if exc else ""))
 P = lambda *n: [os.path.join(D, x) for x in n]
 photos = sorted(x for x in os.listdir(D) if x.startswith("photo"))
