@@ -1,0 +1,54 @@
+# Runs part of the PRIVATE source's tests on Windows with the libraries of each installer (64-bit, 32-bit,
+# Windows 7). Nothing is built, uploaded or released. This log is public: only test names and counts, no code.
+name: source-check-windows
+on:
+  push:
+    branches: ["claude/project-thread-1dmz8w"]
+    paths: [".github/workflows/source-check-windows.yml", ".github/scripts/junit-counts.py"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: win64, python: "3.12", arch: x64, lock: win64.txt }
+          - { name: win32, python: "3.10", arch: x86, lock: win32.txt }
+          - { name: win7, python: "3.8", arch: x86, lock: win7.txt }
+    name: ${{ matrix.name }}
+    env:
+      PYTHONUTF8: "1"
+      QT_QPA_PLATFORM: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 1fae1041acc0cd54acfdb3fa4640725417660017, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}" }
+      - name: Windows Arabic reading
+        shell: pwsh
+        run: Add-WindowsCapability -Online -Name "Language.OCR~~~ar-SA~0.0.1.0" | Out-String | Write-Host
+      - name: Libraries
+        run: |
+          python -m pip install -q --require-hashes --only-binary=:all: -r src/locks/${{ matrix.lock }}
+          python -m pip install -q pytest
+      - name: Screen size
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Tests
+        shell: pwsh
+        working-directory: src
+        run: |
+          python -c "import sys, struct; from openscan.core import ocr; print('python', sys.version.split()[0], struct.calcsize('P') * 8, 'bit; reading:', ocr.available_languages())"
+          $bad = 0
+          foreach ($t in "test_file_search", "test_pdf_search", "test_one_window", "test_i18n") {
+            python -m pytest -q --tb=no -r N -p no:cacheprovider "tests/$t.py" --junitxml="$env:RUNNER_TEMP/$t.xml" *> "$env:RUNNER_TEMP/$t.log"
+            $code = $LASTEXITCODE
+            python ../.github/scripts/junit-counts.py $t "$env:RUNNER_TEMP/$t.xml" $code
+            if ($code -ne 0) { $bad = 1 }
+          }
+          exit $bad
