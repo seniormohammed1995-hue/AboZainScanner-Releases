@@ -25,11 +25,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 78a8022996b3891bc452e34e08a22f929ad30811, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: eabd21fc90c37099ef5d49e284c609e574fd84e9, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}" }
       - uses: actions/checkout@v4
-        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 10b3c2a4111c3394720587168f60ec3b3a969a05, path: tabfix, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: ca4891a05ce818c0018e720f36cea65ade084582, path: tabfix, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - name: Libraries
         run: |
           python -m pip install -q --require-hashes --only-binary=:all: -r src/locks/${{ matrix.lock }}
@@ -47,13 +47,13 @@ jobs:
       - name: Files as tabs and message boxes, before and after the fixes
         shell: pwsh
         run: |
-          Copy-Item tabfix/tests/test_one_window.py src/tests/ -Force
+          Copy-Item tabfix/tests/test_wheel_guard.py src/tests/ -Force
           foreach ($d in "src", "tabfix") {
             Copy-Item .github/scripts/test_one_session.py "$d/tests/"
             Push-Location $d
             foreach ($n in 1..3) {
               foreach ($k in "session", "mouse") {
-                $f = if ($k -eq "mouse") { "tests/test_one_window.py" } else { "tests/test_one_session.py" }
+                $f = if ($k -eq "mouse") { "tests/test_wheel_guard.py" } else { "tests/test_one_session.py" }
                 python -m pytest -q --tb=no -r N -p no:cacheprovider $f -k $k *> "$env:RUNNER_TEMP/w.log"
                 "$d one ${k}: code $LASTEXITCODE"
               }
