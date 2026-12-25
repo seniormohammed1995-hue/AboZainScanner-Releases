@@ -15,6 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: win64, python: "3.12", arch: x64, lock: win64.txt }
           - { name: win32, python: "3.10", arch: x86, lock: win32.txt }
           - { name: win7, python: "3.8", arch: x86, lock: win7.txt }
     name: ${{ matrix.name }}
@@ -24,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 1fae1041acc0cd54acfdb3fa4640725417660017, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
+        with: { repository: seniormohammed1995-hue/AboZainSCANNER, ref: 1b7f3f76c575fd710224c45f009ea9e9bbfaf959, path: src, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}", architecture: "${{ matrix.arch }}" }
       - uses: actions/checkout@v4
@@ -37,22 +38,33 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
-      - name: One part switched off at a time
+      - name: The search tests
+        shell: pwsh
+        working-directory: src
+        run: |
+          python -m pytest -q --tb=no -r N -p no:cacheprovider tests/test_file_search.py --junitxml="$env:RUNNER_TEMP/s.xml" *> "$env:RUNNER_TEMP/s.log"
+          python ../.github/scripts/junit-counts.py test_file_search "$env:RUNNER_TEMP/s.xml" $LASTEXITCODE
+      - name: One window for a whole session, and the test file with one test left out
         shell: pwsh
         run: |
           $env:PYTHONPATH = "$pwd/.github/scripts"
+          Copy-Item .github/scripts/test_one_session.py base/tests/
           Set-Location base
-          foreach ($v in "all", "none", "nomascot", "nopaint", "noanalysis", "nofull", "nothreads", "pump", "nodialog", "nogc") {
+          function Try-It($name, $times, $rest) {
             $out = @()
-            foreach ($n in 1..4) {
-              $env:EXP = $v
-              $k = if ($v -eq "all") { "one_window" } else { "test_pages_go_both_ways" }
-              python -X faulthandler -m pytest -s -v -p exp --tb=no -r N -p no:cacheprovider tests/test_one_window.py -k $k *> "$env:RUNNER_TEMP/w.log"
+            foreach ($n in 1..$times) {
+              python -X faulthandler -m pytest -s -v -p exp --tb=no -r N -p no:cacheprovider @rest *> "$env:RUNNER_TEMP/w.log"
               $code = $LASTEXITCODE
-              $where = Select-String -Path "$env:RUNNER_TEMP/w.log" -Pattern "Current thread" -Context 0,2 | Select-Object -First 1 | ForEach-Object { ($_.Context.PostContext -join " < ") -replace '\S*[\\/]', '' }
-              $p = if (Select-String -Path "$env:RUNNER_TEMP/w.log" -Pattern "^pumped" -Quiet) { "pumped " } else { "" }
-              $out += "$code $p$where"
+              $where = Select-String -Path "$env:RUNNER_TEMP/w.log" -Pattern "Current thread" -Context 0,1 | Select-Object -First 1 | ForEach-Object { $_.Context.PostContext[0] -replace '\S*[\\/]', '' }
+              $rounds = @(Select-String -Path "$env:RUNNER_TEMP/w.log" -Pattern "^round|round \d").Count
+              $out += "$code rounds=$rounds $where"
             }
-            "$v"; $out | ForEach-Object { "   $_" }
+            "$name"; $out | ForEach-Object { "   $_" }
           }
+          $env:EXP = "none"
+          Try-It "one-session" 6 @("tests/test_one_session.py")
+          foreach ($t in "test_files_open_as_tabs", "test_start_screen_cards", "test_restart_asks", "test_second_start") {
+            Try-It "after-$t" 3 @("tests/test_one_window.py", "-k", "$t or test_pages_go_both_ways")
+          }
+          foreach ($v in "nomascot", "noanalysis", "nothreads", "pump", "nogc") { $env:EXP = $v; Try-It "all-$v" 3 @("tests/test_one_window.py") }
           exit 0
