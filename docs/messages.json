@@ -9,6 +9,29 @@
   },
   "messages": [
     {
+      "id": "beta-1151",
+      "enabled": true,
+      "trigger": "launch",
+      "icon": "sparkles",
+      "platforms": ["windows"],
+      "max_version": "1.15.0",
+      "title": "عايز تجرب النسخة الجديدة قبل الكل؟",
+      "title_en": "Want to try the new version first?",
+      "text": "زين سكانر 1.15.1 فيها ترجمة مستندات وقراءة أحسن للعربي. الأماكن محدودة لأول 30 واحد على ويندوز 10 أو 11، واللينك هيوصلك قريب.",
+      "text_en": "Zain Scanner 1.15.1 adds document translation and better Arabic text reading. Limited to the first 30 people on Windows 10 or 11. The link comes to you soon.",
+      "button": {
+        "label": "عايز أجرب",
+        "label_en": "I want to try",
+        "action": "url",
+        "url": "https://docs.google.com/forms/d/e/1FAIpQLSfaFsiqgTeHT6j3XAJ77MEqZvUb1AJD7em_-7oS_PbLuRhsNA/viewform"
+      },
+      "start": "2026-12-25",
+      "end": "2026-12-31",
+      "max_shows": 2,
+      "priority": 9,
+      "seconds": 12
+    },
+    {
       "id": "android-beta-1",
       "enabled": true,
       "trigger": "launch",
