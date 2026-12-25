@@ -12,8 +12,8 @@ concurrency:
   group: phone-link-android
   cancel-in-progress: true
 env:
-  SOURCE_REF: f4854b4c04c8d4569bb25d0f9f36ae8d124a2f41
-  ANDROID_REF: 4974755c319c9c09333d79b98d91c6170c52d86e
+  SOURCE_REF: 0deae06bcc6fdcfb13a7b85e6f7c8d7519ba5e7b
+  ANDROID_REF: b5870cc2630cb03c6f3f36e014c3cf32f34fa936
 jobs:
   app:
     runs-on: ubuntu-latest
