@@ -4,7 +4,8 @@
 # copy, prints a cheque from the register, and only then stages a DRAFT release "cheques-<run>" (owner-only: users,
 # the site and the in-app updater never see a draft; the laptop's test updater takes "test-*" only).
 #
-# Trigger: push a change to .github/cheques-request.json {ref, label}.
+# Trigger: push a change to .github/cheques-request.json {ref, label, reuse_run}. reuse_run: "" builds; the id of an
+# earlier run of the same ref tries (and stages) the installer that run built, without building it again.
 name: cheques-copy
 on:
   push:
@@ -19,25 +20,35 @@ env:
   STEM: ZainScannerChequesTest
   PYTHONUTF8: "1"
 jobs:
-  build:
-    runs-on: windows-latest
-    timeout-minutes: 90
+  request:
+    runs-on: ubuntu-latest
     outputs:
       ref: ${{ steps.r.outputs.ref }}
       label: ${{ steps.r.outputs.label }}
+      run: ${{ steps.r.outputs.run }}
+      reuse: ${{ steps.r.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: r
+        run: |
+          R=.github/cheques-request.json
+          echo "ref=$(jq -r .ref $R)" >> "$GITHUB_OUTPUT"
+          echo "label=$(jq -r .label $R)" >> "$GITHUB_OUTPUT"
+          REUSE=$(jq -r '.reuse_run // ""' $R)
+          echo "reuse=$REUSE" >> "$GITHUB_OUTPUT"
+          echo "run=${REUSE:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: request
+    if: ${{ needs.request.outputs.reuse == '' }}
+    runs-on: windows-latest
+    timeout-minutes: 90
     env:
       PIP_CONSTRAINT: ${{ github.workspace }}/numpy-constraint.txt
       ZAIN_TEST_VARIANT: cheques
     steps:
       - uses: actions/checkout@v4
-        with: {path: ci}
-      - id: r
-        shell: bash
-        run: |
-          echo "ref=$(jq -r .ref ci/.github/cheques-request.json)" >> "$GITHUB_OUTPUT"
-          echo "label=$(jq -r .label ci/.github/cheques-request.json)" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
-        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ steps.r.outputs.ref }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ needs.request.outputs.ref }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
       - run: Set-Content -Path numpy-constraint.txt -Value "numpy<2.4" -Encoding ascii
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
@@ -60,7 +71,7 @@ jobs:
         working-directory: src
         run: |
           $sha = (git rev-parse --short HEAD)
-          $env:ZAIN_TEST_LABEL = "${{ steps.r.outputs.label }} · $sha"
+          $env:ZAIN_TEST_LABEL = "${{ needs.request.outputs.label }} · $sha"
           python build_exe.py setup --test
           if ($LASTEXITCODE) { exit 1 }
           if (Test-Path openscan\_edition.py) { Write-Error "edition stamp was left in the source"; exit 1 }
@@ -70,17 +81,19 @@ jobs:
         with: {name: cheques-setup, path: "src/dist/ZainScannerChequesTest-Setup-*.exe", if-no-files-found: error, retention-days: 3}
 
   installed:
-    needs: build
+    needs: [request, build]
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.request.outputs.reuse != '') }}
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
+      actions: read          # the installer of an earlier run
       contents: write        # to read the draft that holds «ZainScanner Test»; nothing is written here
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ needs.build.outputs.ref }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ needs.request.outputs.ref }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
       - uses: actions/download-artifact@v4
-        with: {name: cheques-setup, path: setup}
+        with: {name: cheques-setup, path: setup, run-id: "${{ needs.request.outputs.run }}", github-token: "${{ github.token }}"}
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: |
@@ -97,17 +110,19 @@ jobs:
         run: ./.github/scripts/cheques-copy/side-by-side.ps1 -Again
 
   stage:
-    needs: [build, installed]
+    needs: [request, installed]
+    if: ${{ !cancelled() && needs.installed.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/download-artifact@v4
-        with: {name: cheques-setup, path: out}
+        with: {name: cheques-setup, path: out, run-id: "${{ needs.request.outputs.run }}", github-token: "${{ github.token }}"}
       - run: |
           cd out && sha256sum * | tee SHA256SUMS.txt && cd ..
           gh release create "cheques-${{ github.run_number }}" out/* -R "$GITHUB_REPOSITORY" --draft \
-            --title "CHEQUE TRIAL — ${{ needs.build.outputs.label }} (private, not for users)" \
-            --notes "Source ${{ needs.build.outputs.ref }}. Installs next to every other copy. Plain paper first, then one real cheque."
+            --title "CHEQUE TRIAL — ${{ needs.request.outputs.label }} (private, not for users)" \
+            --notes "Source ${{ needs.request.outputs.ref }}. Installs next to every other copy. Plain paper first, then one real cheque."

@@ -17,7 +17,7 @@ import numpy as np
 import pypdfium2 as pdfium
 import win32print
 from PIL import ImageGrab
-from pywinauto import Desktop, keyboard
+from pywinauto import Desktop, keyboard, mouse
 
 from openscan.core import cheque_book as B, form_print as F  # noqa: E402
 
@@ -93,7 +93,27 @@ time.sleep(4)
 pic("register")
 find("الشيكات", "TabItem").click_input()
 time.sleep(1)
-find(lambda s: "451" in s, "DataItem").double_click_input()
+def opened(seconds=6):
+    end = time.time() + seconds
+    while time.time() < end:
+        if any(c.window_text().strip() == "اطبع الشيك" for c in controls("Button")):
+            return True
+        time.sleep(.5)
+    return False
+
+
+for how in ("double click", "slow double click", "Enter"):
+    r = find(lambda s: "451" in s, "DataItem").rectangle().mid_point()
+    say("cell at", r)
+    if how == "Enter":
+        keyboard.send_keys("{ENTER}")
+    else:
+        for _ in range(2):
+            mouse.click(coords=(r.x, r.y))
+            time.sleep(.12 if how.startswith("slow") else .02)
+    if opened():
+        say("the cheque opened with:", how)
+        break
 find("اطبع الشيك", "Button").click_input()
 time.sleep(3)
 paper = None
