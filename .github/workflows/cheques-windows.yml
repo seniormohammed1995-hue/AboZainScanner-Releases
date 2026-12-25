@@ -12,7 +12,7 @@ concurrency:
   group: cheques-windows
   cancel-in-progress: true
 env:
-  SOURCE_REF: bad9e31811a5b68ef8537b85a6b2b001e94d235d
+  SOURCE_REF: 8eab263a76938fa354eb6294606a172f86a7e883
   PYTHONUTF8: "1"
 jobs:
   windows:
@@ -51,7 +51,7 @@ jobs:
         run: cd src && python ../.github/scripts/cheques/trial.py
       - name: tests
         if: always()
-        run: cd src && python -m pytest -q --tb=short -p no:cacheprovider tests/test_cheque_book.py tests/test_cheques_ui.py tests/test_form_print.py tests/test_i18n.py 2>&1 | tail -80 | cut -c1-600
+        run: cd src && python -m pytest -q --tb=short -p no:cacheprovider tests/test_cheque_book.py tests/test_cheques_ui.py tests/test_cheque_ledger.py tests/test_form_print.py tests/test_i18n.py 2>&1 | tail -80 | cut -c1-600
         env: {QT_QPA_PLATFORM: windows}
       - name: pictures
         if: always()
