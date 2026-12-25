@@ -1,0 +1,54 @@
+# The source's whole test suite on real Windows, next to the same run of the published 1.15.0, so an
+# old failure is told apart from a new one. Nothing is built or uploaded.
+name: verify-tests
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/verify-tests.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [328cbd4a3a2085dfa3e0dd28f12e900f6cdc9a1a, f300ffec5c846d6501d57071d523ebc790680a4e]
+        t: [{build: win64, python: "3.12", arch: x64}, {build: win32, python: "3.10", arch: x86}, {build: win7, python: "3.8", arch: x86}]
+        exclude:
+          - {ref: f300ffec5c846d6501d57071d523ebc790680a4e, t: {build: win7, python: "3.8", arch: x86}}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: ${{ matrix.ref }}
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.t.python }}
+          architecture: ${{ matrix.t.arch }}
+      - run: |
+          python -m pip install --require-hashes --only-binary=:all: -r locks/${{ matrix.t.build }}.txt
+          python -m pip install pytest
+      - name: Every test file, each in its own process
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction SilentlyContinue | Out-Null
+          $bad = @()
+          foreach ($f in Get-ChildItem tests -Filter test_*.py) {
+            $out = python -X faulthandler -m pytest -q -rfEs --tb=line "tests/$($f.Name)" 2>&1 | Out-String
+            $code = $LASTEXITCODE
+            $last = (($out.Trim() -split "`n") | Select-String "passed|failed|error" | Select-Object -Last 1)
+            Write-Host "FILE $($f.Name) exit=$code $last"
+            if ($code -notin 0, 5) { $bad += "$($f.Name) ($code)"; Write-Host ($out.Substring([Math]::Max(0, $out.Length - 6000))) }
+          }
+          if ($bad) { Write-Error "failed: $($bad -join ', ')"; exit 1 }
