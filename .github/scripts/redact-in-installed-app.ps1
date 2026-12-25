@@ -54,5 +54,7 @@ Press "^(OK|موافق|حسنا|تمام)$"
 [System.Windows.Forms.SendKeys]::SendWait("^s"); Start-Sleep -Seconds 2
 Press "^حفظ نسخة جديدة$"
 Start-Sleep -Seconds 4; Shot "saved"
+Get-Content "$env:LOCALAPPDATA\AboZain Scanner\logs\operations.log" -Tail 6 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "op: $_" }
+Get-ChildItem (Split-Path $Pdf) | ForEach-Object { Write-Host "in folder: $($_.Name) $($_.Length)" }
 $app.Refresh(); if ($app.HasExited) { Write-Error "the app closed by itself"; exit 1 }
 $app.Kill()

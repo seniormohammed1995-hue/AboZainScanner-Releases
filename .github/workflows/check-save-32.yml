@@ -1,0 +1,61 @@
+# 32-bit and Windows 7: does saving a redacted copy work in the installed app? Built, tried, thrown away.
+name: check-save-32
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/workflows/check-save-32.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  save:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {build: win32, python: "3.10"}
+          - {build: win7, python: "3.8"}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: seniormohammed1995-hue/AboZainSCANNER
+          ref: a35e26b45a6c2630a6aa272eb4248ed501c4046b
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: _checks
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: x86
+      - shell: pwsh
+        run: |
+          $f = "openscan/gui/main_window.py"; $t = [IO.File]::ReadAllText($f)
+          $n = $t.Replace("x = QToolButton()", "x = QToolButton(bar)")
+          if ($n -eq $t) { Write-Error "nothing to fix"; exit 1 }
+          [IO.File]::WriteAllText($f, $n)
+          python -m pip install --require-hashes --only-binary=:all: -r locks/${{ matrix.build }}.txt
+          python -m pip install --require-hashes -r locks/nuitka.txt
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          pip install pytest
+          python _checks/.github/scripts/click-message-box.py
+          python -m nuitka --standalone --assume-yes-for-downloads "--enable-plugin=pyside2" --output-dir=C:\mini _checks/.github/scripts/click-message-box.py 2>&1 | Select-Object -Last 3
+          & C:\mini\click-message-box.dist\click-message-box.exe
+          python build_exe.py setup
+          if ($LASTEXITCODE) { exit 1 }
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force C:\zs-redact | Out-Null
+          python _checks/.github/scripts/redact-sample.py make C:\zs-redact\sample.pdf
+          $s = @(Get-ChildItem dist -Filter ZainScanner-*Setup-*.exe)[0].FullName
+          ./_checks/.github/scripts/open-pdf.ps1 -Setup $s -Pdf C:\zs-redact\sample.pdf -Label "fixed ${{ matrix.build }}" -Dir C:\zs-check
+      - shell: pwsh
+        run: |
+          ./_checks/.github/scripts/redact-in-installed-app.ps1 -Pdf C:\zs-redact\sample.pdf
+          python _checks/.github/scripts/redact-sample.py check C:\zs-redact\sample.pdf
+          if ($LASTEXITCODE) { exit 1 }
