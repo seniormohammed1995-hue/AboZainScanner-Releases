@@ -11,7 +11,7 @@ concurrency:
   group: phone-trial-android
   cancel-in-progress: true
 env:
-  SOURCE_REF: 0848ad696a6889f7983c2a79462a223196f8a5ee
+  SOURCE_REF: 6fe3e070decb92eaa15733dd404f619d839faccb
   ANDROID_REF: cb3ea5c2c61318edf8632203b1554f6927919a12
 jobs:
   app:
@@ -89,9 +89,10 @@ jobs:
           ok=1; grep -q "^OK (1 test)" out.txt && echo "RESULT emulator ${{ matrix.api }} PASS" || ok=0
           if [ $ok = 0 ]; then echo "RESULT emulator ${{ matrix.api }} FAIL"; head -30 out.txt; $adb logcat -d -b crash | tail -30; $adb logcat -d | grep -E "ZainLink|zainscanner.*(Error|Exception)" | cut -c1-300 | tail -20; tail -20 bridge.log; fi
           if [ ${{ matrix.api }} = 34 ]; then     # the phone's own hotspot, made up as root
+            (cd pc && nohup ../pcenv/bin/python ../ci/.github/scripts/phone-link/bridge.py tests/link_computer.py "$PWD/../pcwork2" > ../bridge2.log 2>&1 &)
             $adb root > /dev/null; sleep 4; $adb wait-for-device; $adb reverse tcp:47900 tcp:47900
             timeout 240 $adb shell am instrument -w -e computer yes -e root yes -e class com.zaindev.zainscanner.link.LinkOnEmulatorTest#over_the_phones_own_hotspot com.zaindev.zainscanner.test.test/androidx.test.runner.AndroidJUnitRunner > hot.txt 2>&1 || true
-            grep -q "^OK (1 test)" hot.txt && echo "RESULT hotspot PASS" || { echo "RESULT hotspot FAIL"; ok=0; head -14 hot.txt; $adb shell id; $adb shell ip addr | grep "inet "; $adb logcat -d | grep ZainLink | tail -15; }
+            grep -q "^OK (1 test)" hot.txt && echo "RESULT hotspot PASS" || { echo "RESULT hotspot FAIL"; ok=0; head -14 hot.txt; $adb shell id; $adb shell ip addr | grep "inet "; $adb logcat -d | grep ZainLink | tail -15; tail -5 bridge2.log; $adb pull /sdcard/Android/data/com.zaindev.zainscanner.test/files hot > /dev/null 2>&1; ls -t hot/*stuck.png | head -1 | xargs -I{} cp {} shots/hot.png; }
             $adb unroot > /dev/null; sleep 4; $adb wait-for-device
           fi
           before="$($adb shell run-as $P ls -R . | md5sum)"
@@ -105,6 +106,6 @@ jobs:
           for f in shots/*.png; do [ "${{ matrix.api }}" = 34 ] || [ $ok = 0 ] || continue; python -c "import sys,io,base64;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((720,1400));b=io.BytesIO();i.save(b,'JPEG',quality=80);print('PIC',sys.argv[1].split('/')[-1],base64.b64encode(b.getvalue()).decode())" "$f"; done
           [ $ok = 1 ]
       - name: Draft, only the owner sees it
-        if: matrix.api == 34
+        if: ${{ !cancelled() && matrix.api == 34 }}
         env: {GH_TOKEN: "${{ github.token }}"}
         run: gh release create "phone-trial-${{ github.run_number }}" out/*.apk -R "$GITHUB_REPOSITORY" --draft --title "Phone test copy (private, not for users)" --notes "Installs beside the Play app."
