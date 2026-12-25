@@ -1,7 +1,8 @@
 """Load trial of the automatic redaction on a long file: run_redact.py FILESDIR.
 The saved file is then read with two other PDF readers (pypdf, pdfminer) and as raw unpacked
 bytes: none of the private values may be found, the ordinary text must still be there."""
-import io, os, re, sys, time, threading
+import io, os, re, sys, time, threading, faulthandler
+faulthandler.dump_traceback_later(900, exit=True)
 sys.path.insert(0, os.getcwd())
 D = sys.argv[1]
 def rss():

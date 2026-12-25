@@ -1,5 +1,6 @@
 """Load trial of «جمع ورتب واضغط»: run_assemble.py FILESDIR. Prints one line per step."""
-import os, sys, time, threading
+import os, sys, time, threading, faulthandler
+faulthandler.dump_traceback_later(900, exit=True)      # a hang ends with every thread's place, not silence
 sys.path.insert(0, os.getcwd())
 D = sys.argv[1]
 def rss():
