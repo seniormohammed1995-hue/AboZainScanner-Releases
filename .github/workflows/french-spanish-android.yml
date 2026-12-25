@@ -18,12 +18,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: pr94, ref: 5a41c19665edecad449c79f4586bfadde82bbd77}
-          - {name: pr92, ref: e0dbbd081e3a339f5b42bfff1173b1cf8d4bed8e}   # the same test without the languages
+          - {name: fixed, ref: 2f71bcff93a6f79b72284b6a220c54e7aee6aefe}
+          - {name: v045, ref: 9919a9b586e0b87a3847dfb416563c1a994f42e6}   # 0.4.5 with only the new test added
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: "${{ matrix.ref }}", token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: src}
+      - uses: actions/checkout@v4
+        with: {repository: seniormohammed1995-hue/AboZainSCANNER, ref: 2f71bcff93a6f79b72284b6a220c54e7aee6aefe, token: "${{ secrets.SOURCE_REPO_TOKEN }}", persist-credentials: false, path: fix}
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: "17"}
       - uses: gradle/actions/setup-gradle@v4
@@ -41,11 +43,9 @@ jobs:
         working-directory: src/android
         run: |
           set -o pipefail
+          T=app/src/androidTest/java/com/zaindev/zainscanner/RebuiltScreenTest.kt; cp ../../fix/android/$T $T; rm -rf ../../fix
           ./gradlew --no-daemon -q bundleRelease -Pzs.track=closed -Pzs.unsigned=true > bundle.txt 2>&1 || { echo "bundle failed" | tee -a ../../out/build.txt; tail -20 bundle.txt | tee -a ../../out/build.txt; }
           unzip -l app/build/outputs/bundle/release/*.aab | grep -E "traineddata|\.aab" >> ../../out/build.txt; ls -l app/build/outputs/bundle/release/ >> ../../out/build.txt || true
-          # what the test saw when it failed
-          sed -i 's|= shot("fail-${d.methodName}")|{ shot("fail-${d.methodName}"); device.dumpWindowHierarchy(File(shots, "fail-${d.methodName}.xml")) }|' app/src/androidTest/java/com/zaindev/zainscanner/core/DefaultPdfTest.kt
-          grep -c dumpWindowHierarchy app/src/androidTest/java/com/zaindev/zainscanner/core/DefaultPdfTest.kt
           sed -i 's/abiFilters += listOf(/&"x86_64", /' app/build.gradle.kts
           ./gradlew --no-daemon -q assembleDebug assembleDebugAndroidTest testDebugUnitTest > debug.txt 2>&1 || { grep -vE "^w:" debug.txt | tail -40 | cut -c1-400 | tee -a ../../out/build.txt; find app/build/test-results -name '*.xml' 2>/dev/null | xargs -r grep -h -A3 "<failure" | cut -c1-300 | head -40 | tee -a ../../out/build.txt; exit 1; }
           python3 - <<'P' | tee -a ../../out/build.txt
@@ -66,53 +66,29 @@ jobs:
           nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-snapshot -no-metrics -no-audio -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emu.log 2>&1 &
           timeout 400 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emu.log; exit 1; }
       - name: The app
+        env:
+          PDF: JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+IGVuZG9iagoyIDAgb2JqPDwvVHlwZS9QYWdlcy9LaWRzWzMgMCBSXS9Db3VudCAxPj4gZW5kb2JqCjMgMCBvYmo8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCA1OTUgODQyXT4+IGVuZG9iagp4cmVmCjAgNAowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAwMDAwMDkgMDAwMDAgbiAKMDAwMDAwMDA1MyAwMDAwMCBuIAowMDAwMDAwMTAzIDAwMDAwIG4gCnRyYWlsZXI8PC9TaXplIDQvUm9vdCAxIDAgUj4+CnN0YXJ0eHJlZgoxNjcKJSVFT0Y=
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
           $adb shell wm density 480                    # 360 dp wide, the usual phone
           $adb install -r src/android/app/build/outputs/apk/debug/app-debug.apk > /dev/null
           $adb install -r src/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > /dev/null
           $adb shell pm grant com.zaindev.zainscanner android.permission.CAMERA || true
-          # the default PDF app question (PR 92) with the languages merged in: in the phone's English, French and Spanish
-          P=com.zaindev.zainscanner; mkdir -p dp
-          for run in en en2 en3 fr es; do
-            l=${run%[23]}
-            [ $l = en ] || [ "${{ matrix.name }}" = pr94 ] || continue
-            # both apps go, otherwise the "other PDF app" of the last run is still the phone's default
-            $adb uninstall $P > /dev/null || true; $adb uninstall $P.test > /dev/null || true
-            $adb install -r src/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk > /dev/null
-            $adb install -r src/android/app/build/outputs/apk/debug/app-debug.apk > /dev/null
-            $adb shell pm grant $P android.permission.CAMERA || true
-            [ $l = en ] || $adb shell cmd locale set-app-locales $P --locales $l
-            T=$P.core.DefaultPdfTest; [ $l = en ] || T=$T#b_offerOnce_thenAlways
-            echo "== $run" >> out/default-pdf.txt
-            $adb shell am instrument -w -e class $T $P.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | grep -v s_gl | head -40 >> out/default-pdf.txt || true
-            $adb pull /sdcard/Android/data/$P/files/dp dp/$run > /dev/null 2>&1 || true
-          done
-          pip install -q pillow
-          python - <<'P'
-          import glob
-          from PIL import Image
-          for l in ('en','en2','en3','fr','es'):
-              f=sorted(glob.glob(f'dp/{l}/*.png'))
-              if f:
-                  s=Image.new('RGB',(len(f)*430,840),'#888')
-                  for n,x in enumerate(f):
-                      i=Image.open(x).convert('RGB'); i.thumbnail((420,830)); s.paste(i,(n*430,0))
-                  s.save(f'out/dp-{l}.jpg',quality=85); print(l,f)
-          import shutil
-          for x in glob.glob('dp/*/*.xml'): shutil.copy(x,'out/'+x.replace('/','-'))
-          for lang in ('fr','es','en','ar'):
-              f=sorted(glob.glob(f'pics/{lang}-*.png'))
-              for k in range(0,len(f),12):
-                  part=[Image.open(x).convert('RGB') for x in f[k:k+12]]
-                  for i in part: i.thumbnail((420,900))
-                  s=Image.new('RGB',(6*430,2*840),'#888')
-                  for n,i in enumerate(part): s.paste(i,(n%6*430,n//6*840))
-                  s.save(f'out/{lang}-{k//12}.jpg',quality=82); print(lang,[x.split('/')[-1] for x in f[k:k+12]])
-          P
+          P=com.zaindev.zainscanner
+          t() { $adb shell am instrument -w -e class $P.$1 $P.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | grep -v s_gl | head -60 >> out/rebuilt.txt || true; }
+          for i in 1 2; do echo "== rebuilt screen, run $i" >> out/rebuilt.txt; t RebuiltScreenTest; done
+          # the phone closes the app in the background, then the user comes back to it from the recent apps
+          $adb shell cmd uimode night no; $adb shell am force-stop $P
+          printf '%s' "$PDF" | base64 -d > contract.pdf; $adb push contract.pdf /sdcard/Download/contract.pdf > /dev/null
+          $adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null 2>&1 || true; sleep 5
+          id=$($adb shell content query --uri content://media/external/file --projection _id:_display_name | grep contract.pdf | sed 's/.*_id=\([0-9]*\).*/\1/' | tail -1); echo "file $id" >> out/rebuilt.txt
+          see() { $adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; echo "$1: pid $($adb shell pidof $P) texts $($adb shell cat /sdcard/u.xml | grep -o 'text="[^"]\+"' | head -6 | tr '\n' ' ')" >> out/rebuilt.txt; $adb exec-out screencap -p > out/$1.png; }
+          $adb shell am start -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/$id --grant-read-uri-permission -n $P/.MainActivity >> out/rebuilt.txt; sleep 12; see 1-open
+          $adb shell input keyevent HOME; sleep 4; $adb shell am kill $P; sleep 3; echo "after kill: pid $($adb shell pidof $P)" >> out/rebuilt.txt
+          $adb shell input keyevent APP_SWITCH; sleep 4; $adb shell input tap 540 900; sleep 12; see 2-back
       - if: always()
         run: |
-          rm -rf src pics dp emu.log
+          rm -rf src fix contract.pdf emu.log
           git config user.name ci; git config user.email ci@users.noreply.github.com
           mkdir -p .ci-out/android-${{ matrix.name }}; cp -r out/. .ci-out/android-${{ matrix.name }}/; git add -f .ci-out/android-${{ matrix.name }}; git commit -qm "Results from the emulator"
           for i in 1 2 3; do git pull -q --rebase origin claude/project-thread-evyprz && git push -q origin HEAD:refs/heads/claude/project-thread-evyprz && break; sleep 5; done
