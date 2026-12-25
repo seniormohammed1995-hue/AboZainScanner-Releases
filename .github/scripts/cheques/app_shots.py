@@ -38,6 +38,6 @@ def shot(x,n): app.processEvents();app.processEvents();x.grab().save(f'{out}/{n}
 shot(w,'today');w.tabs.setCurrentIndex(1);shot(w,'register');w.tabs.setCurrentIndex(2);shot(w,'months');w.tabs.setCurrentIndex(3);shot(w,'banks')
 pr=U.QPrinter();pr.setOutputFormat(U.QPrinter.PdfFormat);pr.setOutputFileName(f'{out}/list{sfx}.pdf');U.list_document(b,w.shown,w._list_title(),w.count.text()).print_(pr)
 p=U.ChequePage(w,b,ids['I3']);p.show();shot(p,'cheque')
-f=U.ChequeForm(w,b,'out');f.party.setText(nm['N']);f.amount.setText('200,000');f.due.setDate(U.QDate(2027,1,5));f.show();shot(f,'new')
+f=U.ChequeForm(w,b,'out');f.party.setText(nm['N']);f.amount.setText('200,000');f.due.setDate(U.QDate(2027,1,5));f.show();shot(f,'new');f.due.pick.click();shot(f.due.findChild(U.QDialog),'calendar')
 if not en and not sfx: X.export_all(b,f'{out}/cheques-sample.xlsx')
 b.close()

@@ -182,7 +182,7 @@ def network_backup():
 
 
 def long_arabic_folder():
-    b = new(os.path.join(tempfile.mkdtemp(), "شيكات # المكتب % 50 ؟".replace("؟", ""), "سجل"))
+    b = new(os.path.join(tempfile.mkdtemp(), "شيكات # المكتب % 50", "سجل"))
     put(b, 1)
     p = b.backup_now(os.path.join(os.path.dirname(b.folder), "نسخة احتياطية"))
     assert S.verify(p)["cheques"] == 1

@@ -12,7 +12,7 @@ concurrency:
   group: cheques-windows
   cancel-in-progress: true
 env:
-  SOURCE_REF: b0f3195003f24a907021783bc00b9225cb6f23e9
+  SOURCE_REF: bad9e31811a5b68ef8537b85a6b2b001e94d235d
   PYTHONUTF8: "1"
 jobs:
   windows:
