@@ -56,9 +56,10 @@ jobs:
           from PIL import ImageDraw
           c = Image.open("code.png").convert("RGB").resize((300, 300), Image.LANCZOS).rotate(8, expand=True, fillcolor=(225, 226, 230))
           room = Image.new("RGB", (1280, 960), (225, 226, 230)); d = ImageDraw.Draw(room)
+          # the emulator hands the app the left part of a wide picture: its middle is at 345
           for x in range(0, 1280, 80):
               for y in range(0, 960, 80): d.text((x + 4, y + 4), f"{x // 80},{y // 80}", fill=(120, 120, 120), font_size=24)
-          room.paste(c, (640 - c.width // 2, 480 - c.height // 2))
+          room.paste(c, (345 - c.width // 2, 480 - c.height // 2))
           room.filter(ImageFilter.GaussianBlur(0.6)).save("room.png")
           P
           nohup ffmpeg -loglevel error -re -loop 1 -i room.png -r 15 -pix_fmt yuyv422 -f v4l2 /dev/video0 > ff.log 2>&1 &

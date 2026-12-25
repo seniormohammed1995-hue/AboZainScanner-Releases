@@ -4,7 +4,7 @@ name: test-copy-patch
 on:
   push:
     branches: ["claude/**"]
-    paths: [".github/test-copy-patch.json"]
+    paths: [".github/test-copy-patch.json", ".github/workflows/test-copy-patch.yml"]
 permissions: {contents: write, actions: read}
 jobs:
   patch:
@@ -32,11 +32,12 @@ jobs:
           get() { gh api -H "Accept: application/octet-stream" "$API/assets/$1"; }
           get $(sed -n 1p ids) > old.json; get $(sed -n 2p ids) > new.json; get $(sed -n 3p ids) > SHA256SUMS.txt
           python3 - <<'P'
-          import hashlib, json, zipfile
+          import hashlib, json, os, zipfile
           old, new = (json.load(open(f, encoding="utf-8-sig")) for f in ("old.json", "new.json"))
-          for f, h in new["files"].items():
-              assert hashlib.sha256(open("newdist/" + f, "rb").read()).hexdigest() == h, "not the build in the draft"
           changed = [f for f, h in new["files"].items() if old["files"].get(f) != h]
+          for f, h in new["files"].items():
+              if not os.path.exists("newdist/" + f) and f not in changed: continue       # the artifact leaves hidden files out
+              assert hashlib.sha256(open("newdist/" + f, "rb").read()).hexdigest() == h, "not the build in the draft"
           deleted = [f for f in old["files"] if f not in new["files"]]
           name = f"ZainScannerTest-patch-{old['sha']}-to-{new['sha']}.zip"
           with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
